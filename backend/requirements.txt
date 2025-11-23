@@ -1,0 +1,54 @@
+# Session Scribe Backend Dependencies
+# Python 3.11+ (tested with 3.11.9)
+
+# Core ML Dependencies
+torch>=2.1.0
+torchaudio>=2.1.0
+numpy>=1.24.0
+scipy>=1.11.0
+
+# Faster-Whisper (CTranslate2-optimized ASR)
+faster-whisper>=1.0
+ctranslate2>=4.0
+tokenizers>=0.13
+av>=11
+
+# Voice Activity Detection
+onnxruntime>=1.16.0
+
+# Speaker Diarization (optional - requires HuggingFace token)
+# Uncomment when ready to use full diarization:
+# diart>=0.8.0
+# pyannote.audio>=3.1.0
+# pyannote.core>=5.0.0
+# pyannote.database>=5.0.0
+# pyannote.metrics>=3.2.0
+
+# Audio Processing
+librosa>=0.10.0
+soundfile>=0.12.0
+audioread>=3.0.0
+
+# Web Framework (for Phase 3 WebSocket server)
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+websockets>=11.0
+python-multipart>=0.0.6
+
+# Utilities
+pydantic>=2.0
+python-dotenv>=1.0.0
+tqdm>=4.60.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-asyncio>=0.21.0
+pytest-mock>=3.12.0
+
+# Code Quality
+ruff>=0.1.0
+mypy>=1.7.0
+
+# Synthetic audio generation for tests (Windows only)
+pyttsx3>=2.90; platform_system == "Windows"

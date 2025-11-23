@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tree:*)",
+      "Bash(python -m venv:*)",
+      "Bash(source:*)",
+      "Bash(pip install:*)",
+      "Bash(python -m pip:*)",
+      "Bash(python3.10:*)",
+      "Bash(choco install:*)",
+      "Bash(curl:*)",
+      "Bash(winget install:*)",
+      "Bash(python3:*)",
+      "Bash(/c/Python/Python38/python:*)",
+      "Bash(python:*)",
+      "Bash(/c/Python/Python311/python.exe --version)",
+      "Bash(/c/Python/Python311/python.exe -m venv:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
