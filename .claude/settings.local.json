@@ -14,7 +14,12 @@
       "Bash(/c/Python/Python38/python:*)",
       "Bash(python:*)",
       "Bash(/c/Python/Python311/python.exe --version)",
-      "Bash(/c/Python/Python311/python.exe -m venv:*)"
+      "Bash(/c/Python/Python311/python.exe -m venv:*)",
+      "Bash(npm install:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run lint)",
+      "Bash(npm run lint:*)",
+      "Bash(npm run build:*)"
     ],
     "deny": [],
     "ask": []

@@ -19,6 +19,20 @@ Strict TDD: You must write a failing test BEFORE implementing any logic.
 Verification: Run npm test (or equivalent) after every code change.
 Self-Correction Protocol: Before submitting any file edit, run the project's linter and test suite. If verification fails, attempt to fix it autonomously before asking for user review.
 
+**CRITICAL: NEVER DISABLE TESTS**
+- NEVER skip running tests to make builds "pass"
+- NEVER comment out failing tests to hide failures
+- NEVER disable linting rules globally to hide errors
+- NEVER remove test files from being executed (e.g., excluding from `npm test`)
+- If tests fail: FIX THE CODE or FIX THE TESTS. Never hide the failure.
+- Tests are the truth. If tests are disabled, the truth is hidden. This is unacceptable.
+
+**ACCEPTABLE: Exclude tests from production builds**
+- ✅ OK to exclude test files from `tsconfig.app.json` (production build doesn't need test code)
+- ✅ BUT tests MUST still run via `npm test` and pass
+- ✅ BUT tests MUST still be type-checked (via `tsconfig.test.json` or vitest)
+- Verify with: `npm test -- --run` (all tests pass) AND `npm run build` (production builds)
+
 ## Operational Constraints and Persona
 You are a Senior Backend and Frontend Engineer obsessed with type safety.
 

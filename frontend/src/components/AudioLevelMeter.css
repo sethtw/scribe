@@ -1,0 +1,53 @@
+.audio-level-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.meter-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #e5e7eb;
+}
+
+.meter-container {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.meter-bar {
+  flex: 1;
+  height: 1.5rem;
+  background-color: #1f2937;
+  border-radius: 0.375rem;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid #374151;
+}
+
+.meter-fill {
+  height: 100%;
+  transition: width 0.1s ease-out;
+  border-radius: 0.25rem;
+}
+
+.meter-normal .meter-fill {
+  background-color: #10b981; /* Green */
+}
+
+.meter-warning .meter-fill {
+  background-color: #f59e0b; /* Yellow */
+}
+
+.meter-danger .meter-fill {
+  background-color: #ef4444; /* Red */
+}
+
+.meter-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #9ca3af;
+  min-width: 3rem;
+  text-align: right;
+}
