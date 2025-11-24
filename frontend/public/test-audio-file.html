@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Audio File Test - Session Scribe</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 900px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        h1 { color: #e94560; }
+        .container {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        input[type="file"] {
+            background: #1a1a2e;
+            color: #eee;
+            padding: 10px;
+            border: 2px solid #e94560;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0;
+        }
+        button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #d63850; }
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            background: #1a1a2e;
+        }
+        .connected { color: #2ecc71; }
+        .disconnected { color: #e94560; }
+        .processing { color: #f39c12; }
+        .transcript {
+            background: #1a1a2e;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            min-height: 100px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .segment {
+            margin: 10px 0;
+            padding: 10px;
+            background: #16213e;
+            border-left: 3px solid #e94560;
+            border-radius: 3px;
+        }
+        .speaker {
+            font-weight: bold;
+            color: #e94560;
+        }
+        .timestamp {
+            color: #999;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        .info {
+            color: #f39c12;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+        progress {
+            width: 100%;
+            height: 30px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎵 Audio File Test - Session Scribe</h1>
+
+    <div class="container">
+        <h2>Step 1: Load Audio File</h2>
+        <input type="file" id="audioFile" accept=".mp3,.wav,.ogg,.m4a" />
+        <div id="fileInfo" class="info"></div>
+    </div>
+
+    <div class="container">
+        <h2>Step 2: Connect & Send</h2>
+        <div class="status">
+            <strong>Connection Status:</strong>
+            <span id="status" class="disconnected">Disconnected</span>
+        </div>
+        <button id="connectBtn" onclick="connect()">Connect</button>
+        <button id="sendBtn" onclick="sendAudioFile()" disabled>Send Audio File</button>
+        <button id="disconnectBtn" onclick="disconnect()" disabled>Disconnect</button>
+        <div id="progress" style="display:none;">
+            <progress id="progressBar" value="0" max="100"></progress>
+            <div id="progressText" class="info"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>Step 3: Transcripts</h2>
+        <div id="transcript" class="transcript">
+            <em>No transcripts yet. Load an audio file, connect, and send it.</em>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let sequenceNumber = 0;
+        let audioBuffer = null;
+
+        // Load audio file
+        document.getElementById('audioFile').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            document.getElementById('fileInfo').innerHTML = `Loading ${file.name}...`;
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const audioContext = new AudioContext({ sampleRate: 16000 });
+                audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+
+                const duration = audioBuffer.duration.toFixed(1);
+                const channels = audioBuffer.numberOfChannels;
+                const sampleRate = audioBuffer.sampleRate;
+
+                document.getElementById('fileInfo').innerHTML = `
+                    ✅ Loaded: ${file.name}<br>
+                    Duration: ${duration}s | Channels: ${channels} | Sample Rate: ${sampleRate}Hz
+                `;
+            } catch (error) {
+                document.getElementById('fileInfo').innerHTML = `❌ Error loading file: ${error.message}`;
+                console.error(error);
+            }
+        });
+
+        function updateStatus(connected, processing = false) {
+            const statusEl = document.getElementById('status');
+            const connectBtn = document.getElementById('connectBtn');
+            const sendBtn = document.getElementById('sendBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+
+            if (processing) {
+                statusEl.textContent = 'Processing...';
+                statusEl.className = 'processing';
+                sendBtn.disabled = true;
+            } else if (connected) {
+                statusEl.textContent = 'Connected';
+                statusEl.className = 'connected';
+                connectBtn.disabled = true;
+                sendBtn.disabled = !audioBuffer;
+                disconnectBtn.disabled = false;
+            } else {
+                statusEl.textContent = 'Disconnected';
+                statusEl.className = 'disconnected';
+                connectBtn.disabled = false;
+                sendBtn.disabled = true;
+                disconnectBtn.disabled = true;
+            }
+        }
+
+        function connect() {
+            ws = new WebSocket('ws://localhost:8000/ws');
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                updateStatus(true);
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                updateStatus(false);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                alert('Connection error! Is the backend running on port 8000?');
+            };
+
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                console.log('Received:', message);
+
+                if (message.type === 'transcript_segment') {
+                    addTranscript(message);
+                } else if (message.type === 'status_update') {
+                    console.log('Status:', message.status, '-', message.message);
+                    if (message.status === 'error') {
+                        alert('Backend error: ' + message.message);
+                    }
+                }
+            };
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        async function sendAudioFile() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('Not connected!');
+                return;
+            }
+
+            if (!audioBuffer) {
+                alert('No audio file loaded!');
+                return;
+            }
+
+            updateStatus(true, true);
+            document.getElementById('progress').style.display = 'block';
+
+            // Convert to mono 16kHz PCM
+            const audioData = audioBuffer.getChannelData(0); // Get first channel (mono)
+            const int16Data = new Int16Array(audioData.length);
+
+            // Convert float32 to int16
+            for (let i = 0; i < audioData.length; i++) {
+                const s = Math.max(-1, Math.min(1, audioData[i]));
+                int16Data[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+
+            // Send in chunks (500ms = 8000 samples at 16kHz)
+            const chunkSize = 8000;
+            const totalChunks = Math.ceil(int16Data.length / chunkSize);
+
+            console.log(`Sending ${totalChunks} chunks (${audioBuffer.duration.toFixed(1)}s total)`);
+
+            for (let i = 0; i < totalChunks; i++) {
+                const start = i * chunkSize;
+                const end = Math.min(start + chunkSize, int16Data.length);
+                const chunk = int16Data.slice(start, end);
+
+                // Convert to base64
+                const bytes = new Uint8Array(chunk.buffer);
+                let binary = '';
+                for (let j = 0; j < bytes.byteLength; j++) {
+                    binary += String.fromCharCode(bytes[j]);
+                }
+                const base64Audio = btoa(binary);
+
+                // Send as AudioChunk message
+                const message = {
+                    type: 'audio_chunk',
+                    sequence: sequenceNumber++,
+                    timestamp: Date.now() / 1000,
+                    audio_data: base64Audio
+                };
+
+                ws.send(JSON.stringify(message));
+
+                // Update progress
+                const progress = ((i + 1) / totalChunks) * 100;
+                document.getElementById('progressBar').value = progress;
+                document.getElementById('progressText').textContent =
+                    `Sent ${i + 1}/${totalChunks} chunks (${progress.toFixed(0)}%)`;
+
+                // Small delay between chunks to avoid overwhelming the backend
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            console.log('All chunks sent!');
+            document.getElementById('progressText').textContent =
+                `✅ Sent all ${totalChunks} chunks. Waiting for transcripts...`;
+
+            setTimeout(() => {
+                updateStatus(true, false);
+            }, 1000);
+        }
+
+        function addTranscript(segment) {
+            const transcriptDiv = document.getElementById('transcript');
+
+            // Clear placeholder if this is first segment
+            if (transcriptDiv.querySelector('em')) {
+                transcriptDiv.innerHTML = '';
+            }
+
+            const segmentDiv = document.createElement('div');
+            segmentDiv.className = 'segment';
+
+            const mins = Math.floor(segment.start_time / 60);
+            const secs = Math.floor(segment.start_time % 60);
+            const timestamp = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+            segmentDiv.innerHTML = `
+                <div>
+                    <span class="speaker">${segment.speaker_id}</span>
+                    <span class="timestamp">${timestamp}</span>
+                </div>
+                <div style="margin: 5px 0;">${segment.text}</div>
+                <div style="color: #999; font-size: 12px;">
+                    Confidence: ${Math.round(segment.confidence * 100)}%
+                </div>
+            `;
+
+            transcriptDiv.appendChild(segmentDiv);
+            transcriptDiv.scrollTop = transcriptDiv.scrollHeight;
+        }
+    </script>
+</body>
+</html>

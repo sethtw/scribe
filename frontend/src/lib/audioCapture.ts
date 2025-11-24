@@ -38,18 +38,54 @@ export class DualSourceAudioCapture {
     };
 
     try {
+      // Request microphone
       if (type === 'microphone' || type === 'both') {
-        this.microphoneStream = await navigator.mediaDevices.getUserMedia(
-          AUDIO_CONSTRAINTS.microphone
-        );
-        status.microphone = true;
+        try {
+          this.microphoneStream = await navigator.mediaDevices.getUserMedia(
+            AUDIO_CONSTRAINTS.microphone
+          );
+          status.microphone = true;
+          console.log('Microphone permission granted');
+        } catch (micError) {
+          console.warn('Microphone permission denied:', micError);
+          // Continue - system audio might still work
+        }
       }
 
+      // Request system audio (Chrome/Edge only)
       if (type === 'system' || type === 'both') {
-        this.systemAudioStream = await navigator.mediaDevices.getDisplayMedia(
-          AUDIO_CONSTRAINTS.systemAudio as DisplayMediaStreamOptions
-        );
-        status.systemAudio = true;
+        try {
+          // Chrome requires explicit constraints for system audio
+          const displayMediaOptions: DisplayMediaStreamOptions = {
+            video: {
+              width: { ideal: 1 },
+              height: { ideal: 1 },
+              frameRate: { ideal: 1 },
+            },
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+            } as MediaTrackConstraints,
+          };
+
+          this.systemAudioStream = await navigator.mediaDevices.getDisplayMedia(
+            displayMediaOptions
+          );
+
+          // Check if audio track exists
+          const audioTracks = this.systemAudioStream.getAudioTracks();
+          if (audioTracks.length > 0) {
+            status.systemAudio = true;
+            console.log('System audio permission granted');
+          } else {
+            console.warn('System audio granted but no audio tracks found. User may not have checked "Share system audio"');
+            this.systemAudioStream = null;
+          }
+        } catch (displayError) {
+          console.warn('System audio permission denied or not supported:', displayError);
+          // Continue - microphone might still work
+        }
       }
 
       return status;

@@ -19,7 +19,9 @@
       "Bash(npm test:*)",
       "Bash(npm run lint)",
       "Bash(npm run lint:*)",
-      "Bash(npm run build:*)"
+      "Bash(npm run build:*)",
+      "Bash(pytest:*)",
+      "Bash(npm run dev:*)"
     ],
     "deny": [],
     "ask": []

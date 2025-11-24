@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket Audio Test</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        h1 { color: #e94560; }
+        button {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #d63850; }
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            background: #16213e;
+        }
+        .connected { color: #2ecc71; }
+        .disconnected { color: #e94560; }
+        .transcript {
+            background: #16213e;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            min-height: 100px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .segment {
+            margin: 10px 0;
+            padding: 10px;
+            background: #1a1a2e;
+            border-left: 3px solid #e94560;
+            border-radius: 3px;
+        }
+        .speaker {
+            font-weight: bold;
+            color: #e94560;
+        }
+        .timestamp {
+            color: #999;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎤 WebSocket Audio Test</h1>
+
+    <div class="status">
+        <strong>Connection Status:</strong>
+        <span id="status" class="disconnected">Disconnected</span>
+    </div>
+
+    <div>
+        <button id="connectBtn" onclick="connect()">Connect</button>
+        <button id="sendBtn" onclick="sendMockAudio()" disabled>Send Mock Audio</button>
+        <button id="disconnectBtn" onclick="disconnect()" disabled>Disconnect</button>
+    </div>
+
+    <h2>Transcripts:</h2>
+    <div id="transcript" class="transcript">
+        <em>No transcripts yet. Click "Connect" then "Send Mock Audio"</em>
+    </div>
+
+    <script>
+        let ws = null;
+        let sequenceNumber = 0;
+
+        function updateStatus(connected) {
+            const statusEl = document.getElementById('status');
+            const connectBtn = document.getElementById('connectBtn');
+            const sendBtn = document.getElementById('sendBtn');
+            const disconnectBtn = document.getElementById('disconnectBtn');
+
+            if (connected) {
+                statusEl.textContent = 'Connected';
+                statusEl.className = 'connected';
+                connectBtn.disabled = true;
+                sendBtn.disabled = false;
+                disconnectBtn.disabled = false;
+            } else {
+                statusEl.textContent = 'Disconnected';
+                statusEl.className = 'disconnected';
+                connectBtn.disabled = false;
+                sendBtn.disabled = true;
+                disconnectBtn.disabled = true;
+            }
+        }
+
+        function connect() {
+            ws = new WebSocket('ws://localhost:8000/ws');
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                updateStatus(true);
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                updateStatus(false);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                alert('Connection error! Is the backend running on port 8000?');
+            };
+
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                console.log('Received:', message);
+
+                if (message.type === 'transcript_segment') {
+                    addTranscript(message);
+                } else if (message.type === 'status_update') {
+                    console.log('Status:', message.status, '-', message.message);
+                }
+            };
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        function sendMockAudio() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('Not connected!');
+                return;
+            }
+
+            // Generate mock audio data (16-bit PCM, 1 second at 16kHz = 32000 bytes)
+            const audioLength = 32000;
+            const audioData = new Uint8Array(audioLength);
+
+            // Fill with random noise to simulate audio
+            for (let i = 0; i < audioLength; i++) {
+                audioData[i] = Math.floor(Math.random() * 256);
+            }
+
+            // Convert to base64
+            let binary = '';
+            for (let i = 0; i < audioData.byteLength; i++) {
+                binary += String.fromCharCode(audioData[i]);
+            }
+            const base64Audio = btoa(binary);
+
+            // Send as AudioChunk message
+            const message = {
+                type: 'audio_chunk',
+                sequence: sequenceNumber++,
+                timestamp: Date.now() / 1000,
+                audio_data: base64Audio
+            };
+
+            ws.send(JSON.stringify(message));
+            console.log('Sent audio chunk', message.sequence);
+
+            // Show feedback
+            const sendBtn = document.getElementById('sendBtn');
+            sendBtn.textContent = `Sent ${sequenceNumber} chunks`;
+            setTimeout(() => {
+                sendBtn.textContent = 'Send Mock Audio';
+            }, 500);
+        }
+
+        function addTranscript(segment) {
+            const transcriptDiv = document.getElementById('transcript');
+
+            // Clear placeholder if this is first segment
+            if (transcriptDiv.querySelector('em')) {
+                transcriptDiv.innerHTML = '';
+            }
+
+            const segmentDiv = document.createElement('div');
+            segmentDiv.className = 'segment';
+
+            const timestamp = new Date(segment.start_time * 1000).toISOString().substr(14, 5);
+
+            segmentDiv.innerHTML = `
+                <div>
+                    <span class="speaker">${segment.speaker_id}</span>
+                    <span class="timestamp">${timestamp}</span>
+                </div>
+                <div>${segment.text}</div>
+                <div style="color: #999; font-size: 12px;">
+                    Confidence: ${Math.round(segment.confidence * 100)}%
+                </div>
+            `;
+
+            transcriptDiv.appendChild(segmentDiv);
+            transcriptDiv.scrollTop = transcriptDiv.scrollHeight;
+        }
+
+        // Auto-connect on load
+        window.onload = () => {
+            console.log('Page loaded. Ready to test!');
+        };
+    </script>
+</body>
+</html>

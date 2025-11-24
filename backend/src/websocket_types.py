@@ -1,0 +1,264 @@
+"""
+WebSocket message types for Session Scribe.
+
+Defines the bidirectional protocol between frontend (React) and backend (FastAPI):
+- Client → Server: AudioChunk, ControlMessage
+- Server → Client: TranscriptSegment, SpeakerUpdate, StatusUpdate
+
+All messages are JSON-serialized with a 'type' field for discriminated unions.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, asdict
+from typing import Any, Union
+
+
+# ============================================================================
+# Client → Server Messages
+# ============================================================================
+
+
+@dataclass
+class AudioChunk:
+    """
+    Audio data chunk sent from client to server.
+
+    Contains base64-encoded audio data (Opus-encoded WebM from MediaRecorder),
+    sequence number for reordering, and timestamp for synchronization.
+    """
+
+    type: str  # Always "audio_chunk"
+    sequence: int  # Monotonically increasing sequence number
+    timestamp: float  # Client-side timestamp (epoch seconds)
+    audio_data: str  # Base64-encoded audio bytes
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to dictionary for JSON serialization."""
+        return asdict(self)
+
+    def to_json(self) -> str:
+        """Convert to JSON string."""
+        return json.dumps(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> AudioChunk:
+        """
+        Create AudioChunk from dictionary.
+
+        Ignores unknown fields for forward compatibility.
+        """
+        return cls(
+            type=data["type"],
+            sequence=data["sequence"],
+            timestamp=data["timestamp"],
+            audio_data=data["audio_data"],
+        )
+
+
+@dataclass
+class ControlMessage:
+    """
+    Control message sent from client to server.
+
+    Used for session control (start/stop recording, configuration changes).
+    """
+
+    type: str  # Always "control"
+    action: str  # Action name: "start_recording", "stop_recording", etc.
+    params: dict[str, Any]  # Action-specific parameters
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to dictionary for JSON serialization."""
+        return asdict(self)
+
+    def to_json(self) -> str:
+        """Convert to JSON string."""
+        return json.dumps(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> ControlMessage:
+        """
+        Create ControlMessage from dictionary.
+
+        Ignores unknown fields for forward compatibility.
+        """
+        return cls(
+            type=data["type"],
+            action=data["action"],
+            params=data.get("params", {}),
+        )
+
+
+# Union type for all client messages
+ClientMessage = Union[AudioChunk, ControlMessage]
+
+
+def parse_client_message(json_str: str) -> ClientMessage:
+    """
+    Parse JSON string into appropriate client message type.
+
+    Args:
+        json_str: JSON-encoded message string
+
+    Returns:
+        AudioChunk or ControlMessage based on 'type' field
+
+    Raises:
+        ValueError: If message type is unknown
+        json.JSONDecodeError: If JSON is malformed
+    """
+    data = json.loads(json_str)
+    msg_type = data.get("type")
+
+    if msg_type == "audio_chunk":
+        return AudioChunk.from_dict(data)
+    elif msg_type == "control":
+        return ControlMessage.from_dict(data)
+    else:
+        raise ValueError(f"Unknown client message type: {msg_type}")
+
+
+# ============================================================================
+# Server → Client Messages
+# ============================================================================
+
+
+@dataclass
+class TranscriptSegment:
+    """
+    Transcript segment sent from server to client.
+
+    Contains transcribed text with speaker identification and timing information.
+    """
+
+    type: str  # Always "transcript_segment"
+    text: str  # Transcribed text
+    speaker_id: str  # Speaker identifier (e.g., "speaker_0")
+    start_time: float  # Segment start time (seconds from session start)
+    end_time: float  # Segment end time (seconds from session start)
+    confidence: float  # ASR confidence score (0.0 - 1.0)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to dictionary for JSON serialization."""
+        return asdict(self)
+
+    def to_json(self) -> str:
+        """Convert to JSON string."""
+        return json.dumps(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> TranscriptSegment:
+        """
+        Create TranscriptSegment from dictionary.
+
+        Ignores unknown fields for forward compatibility.
+        """
+        return cls(
+            type=data["type"],
+            text=data["text"],
+            speaker_id=data["speaker_id"],
+            start_time=data["start_time"],
+            end_time=data["end_time"],
+            confidence=data["confidence"],
+        )
+
+
+@dataclass
+class SpeakerUpdate:
+    """
+    Speaker metadata update sent from server to client.
+
+    Used to inform client about detected speakers or speaker name changes.
+    """
+
+    type: str  # Always "speaker_update"
+    speaker_id: str  # Speaker identifier (e.g., "speaker_0")
+    name: str  # Human-readable speaker name
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to dictionary for JSON serialization."""
+        return asdict(self)
+
+    def to_json(self) -> str:
+        """Convert to JSON string."""
+        return json.dumps(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> SpeakerUpdate:
+        """
+        Create SpeakerUpdate from dictionary.
+
+        Ignores unknown fields for forward compatibility.
+        """
+        return cls(
+            type=data["type"],
+            speaker_id=data["speaker_id"],
+            name=data["name"],
+        )
+
+
+@dataclass
+class StatusUpdate:
+    """
+    Status update sent from server to client.
+
+    Used for connection status, processing status, errors, and warnings.
+    """
+
+    type: str  # Always "status_update"
+    status: str  # Status code: "connected", "processing", "error", etc.
+    message: str  # Human-readable status message
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to dictionary for JSON serialization."""
+        return asdict(self)
+
+    def to_json(self) -> str:
+        """Convert to JSON string."""
+        return json.dumps(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> StatusUpdate:
+        """
+        Create StatusUpdate from dictionary.
+
+        Ignores unknown fields for forward compatibility.
+        """
+        return cls(
+            type=data["type"],
+            status=data["status"],
+            message=data["message"],
+        )
+
+
+# Union type for all server messages
+ServerMessage = Union[TranscriptSegment, SpeakerUpdate, StatusUpdate]
+
+
+def parse_server_message(json_str: str) -> ServerMessage:
+    """
+    Parse JSON string into appropriate server message type.
+
+    Args:
+        json_str: JSON-encoded message string
+
+    Returns:
+        TranscriptSegment, SpeakerUpdate, or StatusUpdate based on 'type' field
+
+    Raises:
+        ValueError: If message type is unknown
+        json.JSONDecodeError: If JSON is malformed
+    """
+    data = json.loads(json_str)
+    msg_type = data.get("type")
+
+    if msg_type == "transcript_segment":
+        return TranscriptSegment.from_dict(data)
+    elif msg_type == "speaker_update":
+        return SpeakerUpdate.from_dict(data)
+    elif msg_type == "status_update":
+        return StatusUpdate.from_dict(data)
+    else:
+        raise ValueError(f"Unknown server message type: {msg_type}")

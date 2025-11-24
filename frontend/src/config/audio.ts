@@ -30,13 +30,12 @@ export const AUDIO_CONSTRAINTS = {
     },
   },
   systemAudio: {
-    audio: {
-      echoCancellation: false,
-      noiseSuppression: false,
-      autoGainControl: false,
-    },
-    video: false, // Required for getDisplayMedia, but we ignore video
+    audio: true, // Simplified: just request audio
+    video: {
+      width: 1,
+      height: 1,
+      frameRate: 1,
+    }, // Minimal video to satisfy getDisplayMedia requirement
     preferCurrentTab: false,
-    systemAudio: 'include' as const,
   },
 };

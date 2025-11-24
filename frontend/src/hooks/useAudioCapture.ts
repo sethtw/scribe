@@ -2,53 +2,57 @@
  * Hook to manage audio capture with DualSourceAudioCapture
  */
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useCallback } from 'react';
 import { DualSourceAudioCapture } from '../lib/audioCapture';
 import { useAudioStore } from '../store/audioStore';
 import { AUDIO_CONFIG } from '../config/audio';
 
 export function useAudioCapture() {
-  const captureRef = useRef<DualSourceAudioCapture | null>(null);
   const {
     recordingState,
+    captureInstance,
     setRecordingState,
     setAudioLevels,
     setPermissions,
     setError,
+    setCaptureReady,
+    setCaptureInstance,
   } = useAudioStore();
 
-  // Initialize capture instance
+  // Initialize capture instance once in the store
   useEffect(() => {
-    captureRef.current = new DualSourceAudioCapture();
+    if (!captureInstance) {
+      const instance = new DualSourceAudioCapture();
+      setCaptureInstance(instance);
+    }
 
     return () => {
-      // Cleanup on unmount
-      captureRef.current?.stopCapture();
+      // Don't cleanup here - let the app unmount handle it
     };
-  }, []);
+  }, [captureInstance, setCaptureInstance]);
 
   // Audio level monitoring
   useEffect(() => {
-    if (!recordingState.isRecording) return;
+    if (!recordingState.isRecording || !captureInstance) return;
 
     const interval = setInterval(() => {
-      if (captureRef.current) {
-        const levels = captureRef.current.getAudioLevel();
+      if (captureInstance) {
+        const levels = captureInstance.getAudioLevel();
         setAudioLevels(levels);
       }
     }, 100); // Update levels 10 times per second
 
     return () => clearInterval(interval);
-  }, [recordingState.isRecording, setAudioLevels]);
+  }, [recordingState.isRecording, captureInstance, setAudioLevels]);
 
   const requestPermissions = useCallback(
     async (type: 'microphone' | 'system' | 'both') => {
       try {
-        if (!captureRef.current) {
+        if (!captureInstance) {
           throw new Error('Capture not initialized');
         }
 
-        const permissions = await captureRef.current.requestPermissions(type);
+        const permissions = await captureInstance.requestPermissions(type);
         setPermissions(permissions);
         setError(null);
 
@@ -59,16 +63,16 @@ export function useAudioCapture() {
         return { microphone: false, systemAudio: false };
       }
     },
-    [setPermissions, setError]
+    [captureInstance, setPermissions, setError]
   );
 
   const startCapture = useCallback(async () => {
     try {
-      if (!captureRef.current) {
+      if (!captureInstance) {
         throw new Error('Capture not initialized');
       }
 
-      await captureRef.current.startCapture(AUDIO_CONFIG);
+      await captureInstance.startCapture(AUDIO_CONFIG);
 
       setRecordingState({
         isRecording: true,
@@ -76,19 +80,20 @@ export function useAudioCapture() {
         startTime: Date.now(),
         duration: 0,
       });
+      setCaptureReady(true);
       setError(null);
     } catch (err) {
       const error = err instanceof Error ? err.message : 'Failed to start capture';
       setError(error);
       throw err;
     }
-  }, [setRecordingState, setError]);
+  }, [captureInstance, setRecordingState, setCaptureReady, setError]);
 
   const stopCapture = useCallback(async () => {
     try {
-      if (!captureRef.current) return;
+      if (!captureInstance) return;
 
-      await captureRef.current.stopCapture();
+      await captureInstance.stopCapture();
 
       setRecordingState({
         isRecording: false,
@@ -96,29 +101,30 @@ export function useAudioCapture() {
         startTime: null,
         duration: 0,
       });
+      setCaptureReady(false);
       setError(null);
     } catch (err) {
       const error = err instanceof Error ? err.message : 'Failed to stop capture';
       setError(error);
     }
-  }, [setRecordingState, setError]);
+  }, [captureInstance, setRecordingState, setCaptureReady, setError]);
 
   const setGain = useCallback(
     (settings: { microphone: number; system: number }) => {
-      if (captureRef.current) {
-        captureRef.current.setGain(settings);
+      if (captureInstance) {
+        captureInstance.setGain(settings);
       }
     },
-    []
+    [captureInstance]
   );
 
   const getMixedStream = useCallback(() => {
-    if (!captureRef.current) {
+    if (!captureInstance) {
       throw new Error('Capture not initialized');
     }
 
-    return captureRef.current.getMixedStream();
-  }, []);
+    return captureInstance.getMixedStream();
+  }, [captureInstance]);
 
   return {
     isCapturing: recordingState.isRecording,

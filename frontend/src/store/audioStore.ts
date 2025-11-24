@@ -10,6 +10,7 @@ import type {
   PermissionStatus,
 } from '../types/audio';
 import { GAIN_DEFAULTS } from '../config/audio';
+import { DualSourceAudioCapture } from '../lib/audioCapture';
 
 interface AudioStore {
   // State
@@ -18,6 +19,8 @@ interface AudioStore {
   gainSettings: GainSettings;
   permissions: PermissionStatus;
   error: string | null;
+  captureReady: boolean;
+  captureInstance: DualSourceAudioCapture | null;
 
   // Actions
   setRecordingState: (state: RecordingState) => void;
@@ -25,6 +28,8 @@ interface AudioStore {
   setGainSettings: (settings: GainSettings) => void;
   setPermissions: (permissions: PermissionStatus) => void;
   setError: (error: string | null) => void;
+  setCaptureReady: (ready: boolean) => void;
+  setCaptureInstance: (instance: DualSourceAudioCapture | null) => void;
   resetState: () => void;
 }
 
@@ -45,6 +50,8 @@ const initialState = {
     systemAudio: false,
   },
   error: null,
+  captureReady: false,
+  captureInstance: null,
 };
 
 export const useAudioStore = create<AudioStore>((set) => ({
@@ -59,6 +66,10 @@ export const useAudioStore = create<AudioStore>((set) => ({
   setPermissions: (permissions) => set({ permissions }),
 
   setError: (error) => set({ error }),
+
+  setCaptureReady: (captureReady) => set({ captureReady }),
+
+  setCaptureInstance: (captureInstance) => set({ captureInstance }),
 
   resetState: () => set(initialState),
 }));

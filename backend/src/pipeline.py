@@ -4,9 +4,11 @@ This module provides the main InferencePipeline class that coordinates
 all processing stages to convert audio to speaker-labeled transcripts.
 """
 
+import base64
 import logging
 import time
-from typing import List, Optional
+from collections import deque
+from typing import List, Optional, Literal
 from pathlib import Path
 
 import numpy as np
@@ -92,6 +94,13 @@ class InferencePipeline:
             else:
                 self.diarizer = None
                 logger.info("Diarization disabled")
+
+            # Streaming state (Phase 3)
+            self.stream_buffer: deque[bytes] = deque()
+            self.stream_buffer_size: int = 0  # Bytes
+            self.max_buffer_seconds: int = 10  # Maximum buffer duration
+            self.session_time_seconds: float = 0.0  # Total session time
+            self.processing_threshold_seconds: float = 3.0  # Min audio before processing
 
             logger.info("Inference pipeline ready")
 
@@ -206,6 +215,151 @@ class InferencePipeline:
             logger.error(f"Failed to load audio: {e}")
             raise RuntimeError(f"Audio loading error: {e}") from e
 
+    def process_audio_stream(
+        self,
+        audio_chunk: bytes | str,
+        encoding: Literal["raw", "base64"] = "raw",
+        initial_prompt: str = "",
+    ) -> List[AlignedSegment]:
+        """Process streaming audio chunk and return transcript segments.
+
+        This method accumulates audio chunks in a ring buffer and processes
+        them incrementally when sufficient audio is available.
+
+        Args:
+            audio_chunk: Audio data (bytes or base64 string)
+            encoding: "raw" for bytes, "base64" for base64-encoded string
+            initial_prompt: Conditioning prompt for ASR (D&D vocabulary)
+
+        Returns:
+            List of AlignedSegment (may be empty if insufficient audio)
+
+        Raises:
+            ValueError: If encoding is invalid or audio data is malformed
+        """
+        # Decode audio if base64
+        if encoding == "base64":
+            if isinstance(audio_chunk, str):
+                try:
+                    audio_bytes = base64.b64decode(audio_chunk)
+                except Exception as e:
+                    raise ValueError(f"Invalid base64 audio data: {e}") from e
+            else:
+                raise ValueError("Base64 encoding requires string input")
+        elif encoding == "raw":
+            if isinstance(audio_chunk, bytes):
+                audio_bytes = audio_chunk
+            else:
+                raise ValueError("Raw encoding requires bytes input")
+        else:
+            raise ValueError(f"Unknown encoding: {encoding}")
+
+        # Add to ring buffer
+        self.stream_buffer.append(audio_bytes)
+        self.stream_buffer_size += len(audio_bytes)
+
+        # Update session time (assume 16kHz, 16-bit PCM)
+        samples = len(audio_bytes) // 2  # 16-bit = 2 bytes per sample
+        duration_seconds = samples / 16000
+        self.session_time_seconds += duration_seconds
+
+        # Enforce maximum buffer size (drop oldest chunks)
+        max_buffer_bytes = self.max_buffer_seconds * 16000 * 2
+        while self.stream_buffer_size > max_buffer_bytes:
+            if self.stream_buffer:
+                oldest_chunk = self.stream_buffer.popleft()
+                self.stream_buffer_size -= len(oldest_chunk)
+                logger.debug("Dropped oldest chunk from buffer (overflow)")
+
+        # Check if we have enough audio to process
+        buffer_duration = self.stream_buffer_size / (16000 * 2)
+        if buffer_duration < self.processing_threshold_seconds:
+            logger.debug(f"Buffer duration {buffer_duration:.2f}s < threshold {self.processing_threshold_seconds}s, accumulating...")
+            return []  # Not enough audio yet
+
+        # Combine buffered chunks into numpy array
+        try:
+            combined_bytes = b"".join(self.stream_buffer)
+            audio_array = np.frombuffer(combined_bytes, dtype=np.int16)
+            audio_float = audio_array.astype(np.float32) / 32768.0  # Normalize to [-1, 1]
+
+            logger.debug(f"Processing {len(audio_float)/16000:.2f}s of buffered audio")
+
+        except Exception as e:
+            logger.error(f"Failed to convert audio buffer: {e}")
+            return []
+
+        # Check for voice activity (if VAD enabled)
+        if self.vad is not None:
+            is_silence = self.vad.is_silence(audio_float)
+            if is_silence:
+                logger.debug("No speech detected in buffer, skipping processing")
+                # Clear buffer to avoid reprocessing silence
+                self.stream_buffer.clear()
+                self.stream_buffer_size = 0
+                return []
+
+        # Stage 1: Transcription
+        try:
+            transcript_segments = self.asr.transcribe(
+                audio_float,
+                initial_prompt=initial_prompt,
+            )
+
+            if not transcript_segments:
+                logger.debug("ASR returned no segments")
+                self.stream_buffer.clear()
+                self.stream_buffer_size = 0
+                return []
+
+            logger.debug(f"ASR transcribed {len(transcript_segments)} segments")
+
+        except Exception as e:
+            logger.error(f"ASR transcription failed: {e}")
+            self.stream_buffer.clear()
+            self.stream_buffer_size = 0
+            return []
+
+        # Stage 2: Diarization (if enabled)
+        if self.enable_diarization and self.diarizer is not None:
+            try:
+                speaker_segments = self.diarizer.process_chunk(
+                    audio_float,
+                    sample_rate=16000,
+                )
+                logger.debug(f"Diarizer detected {len(speaker_segments)} speaker segments")
+
+            except Exception as e:
+                logger.error(f"Diarization failed: {e}")
+                speaker_segments = []
+        else:
+            speaker_segments = []
+
+        # Stage 3: Alignment
+        try:
+            aligned = align_transcript_with_speakers(
+                transcript_segments,
+                speaker_segments,
+                overlap_threshold=self.config.OVERLAP_THRESHOLD,
+            )
+
+            logger.info(f"Processed streaming audio: {len(aligned)} aligned segments")
+
+        except Exception as e:
+            logger.error(f"Alignment failed: {e}")
+            aligned = []
+
+        # Clear buffer after processing (keep last 2 seconds for context)
+        context_bytes = 16000 * 2 * 2  # 2 seconds at 16kHz, 16-bit
+        if self.stream_buffer_size > context_bytes:
+            # Keep last 2 seconds
+            while self.stream_buffer_size > context_bytes:
+                if self.stream_buffer:
+                    old_chunk = self.stream_buffer.popleft()
+                    self.stream_buffer_size -= len(old_chunk)
+
+        return aligned
+
     def get_model_info(self) -> dict:
         """Get information about loaded models.
 
@@ -229,8 +383,14 @@ class InferencePipeline:
     def reset(self) -> None:
         """Reset pipeline state (for streaming scenarios).
 
-        Clears speaker memory in diarization.
+        Clears speaker memory in diarization and streaming buffer.
         """
         if self.diarizer:
             self.diarizer.reset_session()
+
+        # Clear streaming state
+        self.stream_buffer.clear()
+        self.stream_buffer_size = 0
+        self.session_time_seconds = 0.0
+
         logger.info("Pipeline reset")

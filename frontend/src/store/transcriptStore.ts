@@ -3,6 +3,7 @@
  */
 
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type { AlignedSegment, SpeakerMap } from '../types/transcript';
 
 interface TranscriptStore {
@@ -24,27 +25,37 @@ const initialState = {
   isConnected: false,
 };
 
-export const useTranscriptStore = create<TranscriptStore>((set) => ({
-  ...initialState,
+export const useTranscriptStore = create<TranscriptStore>()(
+  persist(
+    (set) => ({
+      ...initialState,
 
-  addSegment: (segment) =>
-    set((state) => ({
-      segments: [...state.segments, segment],
-    })),
+      addSegment: (segment) =>
+        set((state) => ({
+          segments: [...state.segments, segment],
+        })),
 
-  updateSpeakerName: (speakerId, name) =>
-    set((state) => ({
-      speakerMap: {
-        ...state.speakerMap,
-        [speakerId]: name,
-      },
-    })),
+      updateSpeakerName: (speakerId, name) =>
+        set((state) => {
+          const newSpeakerMap = {
+            ...state.speakerMap,
+            [speakerId]: name,
+          };
+          return { speakerMap: newSpeakerMap };
+        }),
 
-  clearTranscript: () =>
-    set({
-      segments: [],
-      speakerMap: {},
+      clearTranscript: () =>
+        set({
+          segments: [],
+          // Preserve speaker map across sessions
+        }),
+
+      setConnected: (isConnected) => set({ isConnected }),
     }),
-
-  setConnected: (isConnected) => set({ isConnected }),
-}));
+    {
+      name: 'transcript-storage',
+      // Only persist speaker map (not segments or connection status)
+      partialize: (state) => ({ speakerMap: state.speakerMap }),
+    }
+  )
+);
