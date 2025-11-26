@@ -45,7 +45,8 @@ describe('useWebSocket', () => {
     });
 
     useTranscriptStore.setState({
-      segments: [],
+      confirmedSegments: [],
+      interimSegment: null,
       speakerMap: {},
       isConnected: false,
     });
@@ -139,20 +140,21 @@ describe('useWebSocket', () => {
     // Simulate receiving transcript segment
     await act(async () => {
       const store = useTranscriptStore.getState();
-      store.addSegment({
+      store.addFinalSegment({
         start: 0.0,
         end: 2.5,
         text: 'The rogue rolls for stealth',
         speaker_id: 'speaker_0',
         confidence: 0.95,
         is_overlap: false,
+        is_final: true,
       });
     });
 
-    const { segments } = useTranscriptStore.getState();
-    expect(segments).toHaveLength(1);
-    expect(segments[0].text).toBe('The rogue rolls for stealth');
-    expect(segments[0].speaker_id).toBe('speaker_0');
+    const { confirmedSegments } = useTranscriptStore.getState();
+    expect(confirmedSegments).toHaveLength(1);
+    expect(confirmedSegments[0].text).toBe('The rogue rolls for stealth');
+    expect(confirmedSegments[0].speaker_id).toBe('speaker_0');
   });
 
   it('should update speaker names in store when received', async () => {

@@ -1,34 +1,70 @@
 /**
  * TranscriptViewer Component - Live transcript display with speaker identification
+ *
+ * Design: "Story Stream" with Speaker Rail
+ * - Flowing text stream (not blocky cards)
+ * - Speaker rail with avatar/initial and vertical guide line
+ * - Timestamps hidden by default, appear on hover
+ * - Paper-like aesthetic with high readability
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { useTranscriptStore } from '../store/transcriptStore';
 import type { AlignedSegment } from '../types/transcript';
+import { useTypewriter } from '../hooks/useTypewriter';
+import './TranscriptViewer.css';
+
+/**
+ * TypewriterText component - displays text with typewriter effect
+ * Includes a blinking cursor (▋) at the end to mimic a word processor
+ */
+function TypewriterText({ text, enabled }: { text: string; enabled: boolean }) {
+  const { displayText, isComplete } = useTypewriter(text, {
+    enabled,
+    speed: 30,
+  });
+
+  return (
+    <>
+      {displayText}
+      {enabled && <span className="typing-cursor">{isComplete ? '▋' : '▋'}</span>}
+    </>
+  );
+}
 
 /**
  * Generate consistent color from speaker ID
  */
 function getSpeakerColor(speakerId: string): string {
   const colors = [
-    '#e94560', // red (accent)
-    '#2ecc71', // green (success)
-    '#3498db', // blue
-    '#f39c12', // orange
-    '#9b59b6', // purple
-    '#1abc9c', // teal
-    '#e74c3c', // bright red
-    '#16a085', // dark teal
+    '#4A90D9', // blue
+    '#7B68EE', // purple
+    '#20B2AA', // teal
+    '#F4A460', // sandy brown
+    '#DC143C', // crimson
+    '#32CD32', // lime green
+    '#FF6347', // tomato
+    '#9370DB', // medium purple
   ];
 
-  // Hash speaker ID to get consistent color index
   let hash = 0;
   for (let i = 0; i < speakerId.length; i++) {
     hash = speakerId.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const index = Math.abs(hash) % colors.length;
+  return colors[Math.abs(hash) % colors.length];
+}
 
-  return colors[index];
+/**
+ * Get speaker initial for avatar
+ */
+function getSpeakerInitial(speakerId: string, speakerMap: Record<string, string>): string {
+  const name = speakerMap[speakerId] || speakerId;
+  // If it's a mapped name, use first letter; if speaker_0 format, use number
+  if (speakerMap[speakerId]) {
+    return name.charAt(0).toUpperCase();
+  }
+  const match = speakerId.match(/\d+/);
+  return match ? match[0] : '?';
 }
 
 /**
@@ -40,27 +76,92 @@ function formatTimestamp(seconds: number): string {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
+/**
+ * Group consecutive segments by speaker into "monologue" blocks
+ */
+interface MonologueBlock {
+  speakerId: string;
+  segments: AlignedSegment[];
+  startTime: number;
+  hasInterim: boolean;
+}
+
+function groupByMonologue(segments: AlignedSegment[]): MonologueBlock[] {
+  if (segments.length === 0) return [];
+
+  const blocks: MonologueBlock[] = [];
+  let currentBlock: MonologueBlock | null = null;
+
+  for (const segment of segments) {
+    if (!currentBlock || currentBlock.speakerId !== segment.speaker_id) {
+      // Start new block
+      currentBlock = {
+        speakerId: segment.speaker_id,
+        segments: [segment],
+        startTime: segment.start,
+        hasInterim: !segment.is_final,
+      };
+      blocks.push(currentBlock);
+    } else {
+      // Add to current block
+      currentBlock.segments.push(segment);
+      if (!segment.is_final) {
+        currentBlock.hasInterim = true;
+      }
+    }
+  }
+
+  return blocks;
+}
+
+const SCROLL_BOTTOM_THRESHOLD = 50;
+
 export function TranscriptViewer() {
-  const { segments, speakerMap, isConnected } = useTranscriptStore();
+  const { confirmedSegments, interimSegment, speakerMap, isConnected, updateSpeakerName } = useTranscriptStore();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [editingSpeaker, setEditingSpeaker] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
-  const { updateSpeakerName } = useTranscriptStore();
+  const [isScrollLocked, setIsScrollLocked] = useState(false);
+
+  // Combine confirmed and interim for display
+  const allSegments = useMemo(() => {
+    return interimSegment
+      ? [...confirmedSegments, interimSegment]
+      : confirmedSegments;
+  }, [confirmedSegments, interimSegment]);
+
+  // Group into monologue blocks
+  const monologueBlocks = useMemo(() => groupByMonologue(allSegments), [allSegments]);
+
+  // Check if scroll is at bottom
+  const isAtBottom = (element: HTMLDivElement): boolean => {
+    const { scrollTop, scrollHeight, clientHeight } = element;
+    return scrollHeight - scrollTop - clientHeight < SCROLL_BOTTOM_THRESHOLD;
+  };
+
+  const handleScroll = () => {
+    if (scrollRef.current) {
+      setIsScrollLocked(!isAtBottom(scrollRef.current));
+    }
+  };
+
+  const handleJumpToLatest = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      setIsScrollLocked(false);
+    }
+  };
 
   // Auto-scroll to bottom when new segments arrive
   useEffect(() => {
-    if (scrollRef.current) {
+    if (scrollRef.current && !isScrollLocked) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [segments]);
+  }, [confirmedSegments, interimSegment, isScrollLocked]);
 
   const handleSpeakerClick = (speakerId: string) => {
     setEditingSpeaker(speakerId);
     setEditingName(speakerMap[speakerId] || speakerId);
-  };
-
-  const handleSpeakerNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEditingName(e.target.value);
   };
 
   const handleSpeakerNameSubmit = (speakerId: string) => {
@@ -71,10 +172,7 @@ export function TranscriptViewer() {
     setEditingName('');
   };
 
-  const handleSpeakerNameKeyDown = (
-    e: React.KeyboardEvent<HTMLInputElement>,
-    speakerId: string
-  ) => {
+  const handleSpeakerNameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, speakerId: string) => {
     if (e.key === 'Enter') {
       handleSpeakerNameSubmit(speakerId);
     } else if (e.key === 'Escape') {
@@ -83,62 +181,98 @@ export function TranscriptViewer() {
     }
   };
 
-  const renderSegment = (segment: AlignedSegment, index: number) => {
-    const speakerName = speakerMap[segment.speaker_id] || segment.speaker_id;
-    const speakerColor = getSpeakerColor(segment.speaker_id);
-    const isEditing = editingSpeaker === segment.speaker_id;
+  /**
+   * Render a single monologue block with speaker rail
+   */
+  const renderMonologue = (block: MonologueBlock, blockIndex: number) => {
+    const speakerColor = getSpeakerColor(block.speakerId);
+    const speakerInitial = getSpeakerInitial(block.speakerId, speakerMap);
+    const speakerName = speakerMap[block.speakerId] || block.speakerId;
+    const isEditing = editingSpeaker === block.speakerId;
+    const isLastBlock = blockIndex === monologueBlocks.length - 1;
 
     return (
       <div
-        key={index}
-        className="transcript-segment"
+        key={blockIndex}
+        className={`monologue-block ${block.hasInterim ? 'has-interim' : ''}`}
         data-testid="transcript-segment"
+        data-speaker={block.speakerId}
       >
-        <div className="segment-header">
+        {/* Speaker Rail */}
+        <div className="speaker-rail" style={{ '--speaker-color': speakerColor } as React.CSSProperties}>
+          {/* Avatar */}
+          <button
+            className="speaker-avatar"
+            onClick={() => handleSpeakerClick(block.speakerId)}
+            title={`Click to rename ${speakerName}`}
+            data-testid="speaker-name"
+          >
+            {speakerInitial}
+          </button>
+
+          {/* Vertical guide line */}
+          <div className="speaker-guide-line" />
+        </div>
+
+        {/* Text content */}
+        <div className="monologue-content">
+          {/* Speaker name (editable) */}
           {isEditing ? (
             <input
               type="text"
               value={editingName}
-              onChange={handleSpeakerNameChange}
-              onBlur={() => handleSpeakerNameSubmit(segment.speaker_id)}
-              onKeyDown={(e) => handleSpeakerNameKeyDown(e, segment.speaker_id)}
+              onChange={(e) => setEditingName(e.target.value)}
+              onBlur={() => handleSpeakerNameSubmit(block.speakerId)}
+              onKeyDown={(e) => handleSpeakerNameKeyDown(e, block.speakerId)}
               className="speaker-name-input"
-              style={{ borderColor: speakerColor }}
               autoFocus
               data-testid="speaker-name-input"
             />
           ) : (
-            <button
-              className="speaker-name"
+            <span
+              className="speaker-label"
               style={{ color: speakerColor }}
-              onClick={() => handleSpeakerClick(segment.speaker_id)}
-              title="Click to rename speaker"
-              data-testid="speaker-name"
+              onClick={() => handleSpeakerClick(block.speakerId)}
             >
               {speakerName}
-            </button>
+            </span>
           )}
 
-          <span className="timestamp" data-testid="segment-timestamp">
-            {formatTimestamp(segment.start)}
+          {/* Timestamp (appears on hover) */}
+          <span className="hover-timestamp" data-testid="segment-timestamp">
+            {formatTimestamp(block.startTime)}
           </span>
-        </div>
 
-        <div className="segment-text" data-testid="segment-text">
-          {segment.text}
-        </div>
+          {/* Flowing text stream */}
+          <div className="text-stream" data-testid="segment-text">
+            {block.segments.map((segment, segIndex) => {
+              const isInterim = !segment.is_final;
+              const isLastSegment = isLastBlock && segIndex === block.segments.length - 1;
 
-        {segment.confidence < 0.8 && (
-          <div className="confidence-warning" data-testid="confidence-warning">
-            Low confidence ({Math.round(segment.confidence * 100)}%)
+              return (
+                <span
+                  key={segIndex}
+                  className={`text-span ${isInterim ? 'interim' : 'final'}`}
+                  data-interim={isInterim}
+                >
+                  {isInterim ? (
+                    <TypewriterText text={segment.text} enabled={isLastSegment} />
+                  ) : (
+                    segment.text
+                  )}
+                  {' '}
+                </span>
+              );
+            })}
           </div>
-        )}
+        </div>
       </div>
     );
   };
 
   return (
     <div className="transcript-viewer" data-testid="transcript-viewer">
+      {/* Header */}
       <div className="transcript-header">
         <h2>Transcript</h2>
         <div className="connection-status">
@@ -146,35 +280,51 @@ export function TranscriptViewer() {
             className={`status-indicator ${isConnected ? 'connected' : 'disconnected'}`}
             data-testid="connection-status"
           >
-            {isConnected ? '● Connected' : '○ Disconnected'}
+            {isConnected ? '● Live' : '○ Offline'}
           </span>
         </div>
       </div>
 
-      <div className="transcript-content" ref={scrollRef} data-testid="transcript-content">
-        {segments.length === 0 ? (
-          <div
-            className="transcript-placeholder"
-            data-testid="transcript-placeholder"
-          >
+      {/* Main content area */}
+      <div
+        className="transcript-content"
+        ref={scrollRef}
+        data-testid="transcript-content"
+        onScroll={handleScroll}
+      >
+        {monologueBlocks.length === 0 ? (
+          <div className="transcript-placeholder" data-testid="transcript-placeholder">
             <div className="placeholder-content">
               <p className="placeholder-message">
-                Transcripts will appear here during live sessions.
+                Your transcript will appear here as a flowing conversation.
               </p>
               <p className="placeholder-hint">
-                Start recording to see real-time transcription with speaker
-                identification.
+                Start recording to see real-time transcription with speaker identification.
               </p>
             </div>
           </div>
         ) : (
-          segments.map((segment, index) => renderSegment(segment, index))
+          <div className="story-stream">
+            {monologueBlocks.map((block, index) => renderMonologue(block, index))}
+          </div>
         )}
       </div>
 
-      {segments.length > 0 && (
+      {/* Jump to latest button */}
+      {isScrollLocked && monologueBlocks.length > 0 && (
+        <button
+          className="jump-to-latest"
+          onClick={handleJumpToLatest}
+          data-testid="jump-to-latest"
+        >
+          ⬇ Jump to Live
+        </button>
+      )}
+
+      {/* Footer */}
+      {allSegments.length > 0 && (
         <div className="transcript-footer" data-testid="transcript-footer">
-          <span>{segments.length} segments</span>
+          <span>{confirmedSegments.length} segments</span>
         </div>
       )}
     </div>

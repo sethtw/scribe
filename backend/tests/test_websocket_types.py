@@ -117,6 +117,7 @@ class TestTranscriptSegment:
             start_time=0.0,
             end_time=2.5,
             confidence=0.95,
+            is_final=True,
         )
         assert segment.type == "transcript_segment"
         assert segment.text == "The rogue rolls for stealth."
@@ -124,6 +125,7 @@ class TestTranscriptSegment:
         assert segment.start_time == 0.0
         assert segment.end_time == 2.5
         assert segment.confidence == 0.95
+        assert segment.is_final is True
 
     def test_transcript_segment_to_dict(self):
         """TranscriptSegment serializes to dictionary."""
@@ -134,11 +136,13 @@ class TestTranscriptSegment:
             start_time=3.0,
             end_time=4.5,
             confidence=0.92,
+            is_final=False,
         )
         data = segment.to_dict()
         assert data["text"] == "Roll for initiative!"
         assert data["speaker_id"] == "speaker_1"
         assert data["confidence"] == 0.92
+        assert data["is_final"] is False
 
     def test_transcript_segment_from_dict(self):
         """TranscriptSegment deserializes from dictionary."""
@@ -149,11 +153,26 @@ class TestTranscriptSegment:
             "start_time": 5.0,
             "end_time": 7.0,
             "confidence": 0.88,
+            "is_final": True,
         }
         segment = TranscriptSegment.from_dict(data)
         assert segment.text == "I cast fireball!"
         assert segment.speaker_id == "speaker_2"
         assert segment.confidence == 0.88
+        assert segment.is_final is True
+
+    def test_transcript_segment_from_dict_defaults_is_final(self):
+        """TranscriptSegment defaults is_final to True when missing."""
+        data = {
+            "type": "transcript_segment",
+            "text": "Legacy message",
+            "speaker_id": "speaker_0",
+            "start_time": 0.0,
+            "end_time": 1.0,
+            "confidence": 0.9,
+        }
+        segment = TranscriptSegment.from_dict(data)
+        assert segment.is_final is True  # Backward compatibility
 
 
 class TestSpeakerUpdate:

@@ -238,6 +238,7 @@ async def audio_processor_task() -> None:
                         start_time=segment.start,
                         end_time=segment.end,
                         confidence=segment.confidence,
+                        is_final=True,  # All pipeline segments are finalized
                     )
 
                     await manager.broadcast(transcript_msg.to_dict())

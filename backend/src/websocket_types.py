@@ -139,6 +139,7 @@ class TranscriptSegment:
     start_time: float  # Segment start time (seconds from session start)
     end_time: float  # Segment end time (seconds from session start)
     confidence: float  # ASR confidence score (0.0 - 1.0)
+    is_final: bool  # True if segment is finalized, False if interim/hypothesis
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for JSON serialization."""
@@ -162,6 +163,7 @@ class TranscriptSegment:
             start_time=data["start_time"],
             end_time=data["end_time"],
             confidence=data["confidence"],
+            is_final=data.get("is_final", True),  # Default to True for backward compat
         )
 
 

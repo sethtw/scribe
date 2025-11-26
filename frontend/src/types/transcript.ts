@@ -23,12 +23,14 @@ export interface AlignedSegment {
   speaker_id: string;
   confidence: number;
   is_overlap: boolean;
+  is_final: boolean;
 }
 
 export type SpeakerMap = Record<string, string>;
 
 export interface TranscriptState {
-  segments: AlignedSegment[];
+  confirmedSegments: AlignedSegment[];
+  interimSegment: AlignedSegment | null;
   speakerMap: SpeakerMap;
   isConnected: boolean;
 }

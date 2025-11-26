@@ -1,5 +1,9 @@
 /**
  * Transcript state management using Zustand
+ *
+ * Stabilized Rolling Buffer Architecture:
+ * - confirmedSegments: Finalized, immutable segments (append-only)
+ * - interimSegment: Volatile hypothesis (replaced frequently)
  */
 
 import { create } from 'zustand';
@@ -7,46 +11,61 @@ import { persist } from 'zustand/middleware';
 import type { AlignedSegment, SpeakerMap } from '../types/transcript';
 
 interface TranscriptStore {
-  // State
-  segments: AlignedSegment[];
+  // State - Separated for stability
+  confirmedSegments: AlignedSegment[];
+  interimSegment: AlignedSegment | null;
   speakerMap: SpeakerMap;
   isConnected: boolean;
 
   // Actions
-  addSegment: (segment: AlignedSegment) => void;
+  addFinalSegment: (segment: AlignedSegment) => void;
+  setInterimSegment: (segment: AlignedSegment | null) => void;
+  getAllSegments: () => AlignedSegment[];
   updateSpeakerName: (speakerId: string, name: string) => void;
   clearTranscript: () => void;
   setConnected: (connected: boolean) => void;
 }
 
 const initialState = {
-  segments: [],
+  confirmedSegments: [],
+  interimSegment: null,
   speakerMap: {},
   isConnected: false,
 };
 
 export const useTranscriptStore = create<TranscriptStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...initialState,
 
-      addSegment: (segment) =>
+      addFinalSegment: (segment) =>
         set((state) => ({
-          segments: [...state.segments, segment],
+          confirmedSegments: [...state.confirmedSegments, segment],
         })),
 
+      setInterimSegment: (segment) =>
+        set({ interimSegment: segment }),
+
+      getAllSegments: () => {
+        const state = get();
+        if (state.interimSegment) {
+          return [...state.confirmedSegments, state.interimSegment];
+        }
+        return state.confirmedSegments;
+      },
+
       updateSpeakerName: (speakerId, name) =>
-        set((state) => {
-          const newSpeakerMap = {
+        set((state) => ({
+          speakerMap: {
             ...state.speakerMap,
             [speakerId]: name,
-          };
-          return { speakerMap: newSpeakerMap };
-        }),
+          },
+        })),
 
       clearTranscript: () =>
         set({
-          segments: [],
+          confirmedSegments: [],
+          interimSegment: null,
           // Preserve speaker map across sessions
         }),
 

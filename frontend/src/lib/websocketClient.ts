@@ -15,6 +15,7 @@ export interface TranscriptSegment {
   start_time: number;
   end_time: number;
   confidence: number;
+  is_final: boolean;
 }
 
 export interface SpeakerUpdate {
