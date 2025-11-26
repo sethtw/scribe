@@ -109,15 +109,16 @@ class InferencePipeline:
             self.in_speech: bool = False  # Currently detecting speech
             self.speech_start_sample: int = 0  # Sample index where current speech started
             self.silence_duration: float = 0.0  # Accumulated silence duration
-            self.min_silence_to_segment: float = 0.5  # Seconds of silence to end segment (reduced for faster response)
+            self.min_silence_to_segment: float = 0.3  # Seconds of silence to end segment (faster response)
             self.min_speech_duration: float = 0.5  # Minimum speech length to transcribe
-            self.max_segment_duration: float = 10.0  # Force transcription after 10 seconds
+            self.max_segment_duration: float = 5.0  # Force transcription after 5 seconds (shorter for responsive UI)
             self.inactivity_timeout: float = 3.0  # Flush pending audio after 3s of no speech
             self.last_speech_time: float = 0.0  # Session time when speech was last detected
 
             # Interim update tracking (for responsive UI during speech)
             self.last_interim_time: float = 0.0  # Session time of last interim transcription
             self.interim_interval: float = 1.5  # Seconds between interim updates during speech
+            self.max_interim_duration: float = 3.0  # Cap interim transcription to last 3 seconds
 
             # Session tracking
             self.session_time_seconds: float = 0.0
@@ -573,7 +574,7 @@ class InferencePipeline:
         """Transcribe accumulated speech for interim update.
 
         Unlike _transcribe_speech_segment, this:
-        - Always starts from speech_start_sample (not last_transcribed)
+        - Transcribes only the last N seconds (max_interim_duration) for responsiveness
         - Does NOT update last_transcribed_sample (so final can re-transcribe)
         - Marks segments as is_final=False
 
@@ -584,25 +585,30 @@ class InferencePipeline:
             List of interim aligned segments
         """
         # Calculate speech buffer boundaries
-        speech_start_in_buffer = max(0, self.speech_start_sample - self.buffer_start_sample)
         buffer_end = len(self.audio_buffer)
 
-        if speech_start_in_buffer >= buffer_end:
+        # Cap interim to last max_interim_duration seconds from the END of buffer
+        # This prevents jarring transitions where interim shows 3 words but final shows 15
+        max_interim_samples = int(self.max_interim_duration * 16000)
+        interim_start_in_buffer = max(0, buffer_end - max_interim_samples)
+
+        if interim_start_in_buffer >= buffer_end:
             logger.debug("No speech audio in buffer for interim")
             return []
 
-        # Extract speech audio from buffer
-        audio_to_transcribe = self.audio_buffer[speech_start_in_buffer:buffer_end]
+        # Extract only the last N seconds of speech audio
+        audio_to_transcribe = self.audio_buffer[interim_start_in_buffer:buffer_end]
         segment_duration = len(audio_to_transcribe) / 16000
 
         if segment_duration < 0.5:  # Need at least 0.5s for meaningful interim
             logger.debug(f"Interim segment too short: {segment_duration:.2f}s")
             return []
 
-        logger.info(f"Interim transcribing {segment_duration:.2f}s of speech")
+        logger.info(f"Interim transcribing {segment_duration:.2f}s of speech (last {self.max_interim_duration}s)")
 
-        # Calculate timestamp offset
-        time_offset = self.speech_start_sample / 16000
+        # Calculate timestamp offset - based on where we're actually starting in the buffer
+        interim_start_sample = self.buffer_start_sample + interim_start_in_buffer
+        time_offset = interim_start_sample / 16000
 
         # Transcribe
         try:
