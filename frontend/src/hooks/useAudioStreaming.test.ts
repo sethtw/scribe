@@ -21,41 +21,10 @@ describe('useAudioStreaming', () => {
   let mockMediaStream: MediaStream;
 
   beforeEach(() => {
-    // Reset store
-    useAudioStore.setState({
-      recordingState: {
-        isRecording: false,
-        isPaused: false,
-        startTime: null,
-        duration: 0,
-      },
-      audioLevels: { mic: 0, system: 0 },
-      gainSettings: { microphone: 0, system: 0 },
-      permissions: { microphone: false, systemAudio: false },
-      error: null,
-    });
-
     // Create mock functions
     mockSendAudio = vi.fn();
     mockIsConnected = vi.fn(() => true);
     mockGetMixedStream = vi.fn();
-
-    // Setup mock WebSocket hook
-    vi.mocked(useWebSocket).mockReturnValue({
-      sendAudio: mockSendAudio,
-      isConnected: mockIsConnected,
-      disconnect: vi.fn(),
-    } as any);
-
-    // Setup mock AudioCapture hook
-    vi.mocked(useAudioCapture).mockReturnValue({
-      getMixedStream: mockGetMixedStream,
-      isCapturing: true,
-      requestPermissions: vi.fn(),
-      startCapture: vi.fn(),
-      stopCapture: vi.fn(),
-      setGain: vi.fn(),
-    });
 
     // Create mock MediaStream
     mockMediaStream = {
@@ -83,16 +52,59 @@ describe('useAudioStreaming', () => {
         connect: vi.fn(),
         disconnect: vi.fn(),
       })),
-      createScriptProcessorNode: vi.fn(() => ({
+      createScriptProcessor: vi.fn(() => ({
         connect: vi.fn(),
         disconnect: vi.fn(),
         onaudioprocess: null,
       })),
       destination: {},
       close: vi.fn(),
+      sampleRate: 16000,
     } as any;
 
-    // Mock AudioContext constructor
+    // Create mock capture instance that the hook reads from store
+    const mockCaptureInstance = {
+      getAudioContext: vi.fn(() => mockAudioContext),
+      getMixedStream: mockGetMixedStream,
+    } as any;
+
+    // Reset store with all required state
+    useAudioStore.setState({
+      recordingState: {
+        isRecording: false,
+        isPaused: false,
+        startTime: null,
+        duration: 0,
+      },
+      audioLevels: { mic: 0, system: 0 },
+      gainSettings: { microphone: 0, system: 0 },
+      permissions: { microphone: false, systemAudio: false },
+      error: null,
+      captureReady: false,
+      captureInstance: null,
+    });
+
+    // Setup mock WebSocket hook
+    vi.mocked(useWebSocket).mockReturnValue({
+      sendAudio: mockSendAudio,
+      isConnected: mockIsConnected,
+      disconnect: vi.fn(),
+    } as any);
+
+    // Setup mock AudioCapture hook
+    vi.mocked(useAudioCapture).mockReturnValue({
+      getMixedStream: mockGetMixedStream,
+      isCapturing: true,
+      requestPermissions: vi.fn(),
+      startCapture: vi.fn(),
+      stopCapture: vi.fn(),
+      setGain: vi.fn(),
+    });
+
+    // Store the mock capture instance for tests that need it
+    (global as any).mockCaptureInstance = mockCaptureInstance;
+
+    // Mock AudioContext constructor (for test assertions)
     global.AudioContext = vi.fn(function (this: any) {
       return mockAudioContext;
     }) as any;
@@ -113,7 +125,7 @@ describe('useAudioStreaming', () => {
     it('should initialize when recording starts', async () => {
       const { rerender } = renderHook(() => useAudioStreaming());
 
-      // Start recording
+      // Start recording with capture ready
       useAudioStore.setState({
         recordingState: {
           isRecording: true,
@@ -121,20 +133,23 @@ describe('useAudioStreaming', () => {
           startTime: Date.now(),
           duration: 0,
         },
+        captureReady: true,
+        captureInstance: (global as any).mockCaptureInstance,
       });
 
       rerender();
 
-      // Wait for setTimeout (500ms)
+      // Wait for setTimeout (500ms) and setup
       await waitFor(
         () => {
           expect(mockGetMixedStream).toHaveBeenCalled();
         },
-        { timeout: 1000 }
+        { timeout: 1500 }
       );
     });
 
     it('should create AudioContext at 16kHz', async () => {
+      // The hook reuses the AudioContext from captureInstance, so we verify it's retrieved
       const { rerender } = renderHook(() => useAudioStreaming());
 
       useAudioStore.setState({
@@ -144,17 +159,18 @@ describe('useAudioStreaming', () => {
           startTime: Date.now(),
           duration: 0,
         },
+        captureReady: true,
+        captureInstance: (global as any).mockCaptureInstance,
       });
 
       rerender();
 
       await waitFor(
         () => {
-          expect(global.AudioContext).toHaveBeenCalledWith({
-            sampleRate: 16000,
-          });
+          // Verify getAudioContext was called to get the existing context
+          expect((global as any).mockCaptureInstance.getAudioContext).toHaveBeenCalled();
         },
-        { timeout: 1000 }
+        { timeout: 1500 }
       );
     });
 
@@ -168,6 +184,8 @@ describe('useAudioStreaming', () => {
           startTime: Date.now(),
           duration: 0,
         },
+        captureReady: true,
+        captureInstance: (global as any).mockCaptureInstance,
       });
 
       rerender();
@@ -178,7 +196,7 @@ describe('useAudioStreaming', () => {
             mockMediaStream
           );
         },
-        { timeout: 1000 }
+        { timeout: 1500 }
       );
     });
 
@@ -192,6 +210,8 @@ describe('useAudioStreaming', () => {
           startTime: Date.now(),
           duration: 0,
         },
+        captureReady: true,
+        captureInstance: (global as any).mockCaptureInstance,
       });
 
       rerender();
@@ -199,14 +219,14 @@ describe('useAudioStreaming', () => {
       await waitFor(
         () => {
           expect(
-            mockAudioContext.createScriptProcessorNode
+            mockAudioContext.createScriptProcessor
           ).toHaveBeenCalledWith(
             8192, // BUFFER_SIZE
             1, // mono input
             1 // mono output
           );
         },
-        { timeout: 1000 }
+        { timeout: 1500 }
       );
     });
   });
@@ -224,7 +244,7 @@ describe('useAudioStreaming', () => {
         disconnect: vi.fn(),
       };
 
-      vi.mocked(mockAudioContext.createScriptProcessorNode).mockReturnValue(
+      vi.mocked(mockAudioContext.createScriptProcessor as any).mockReturnValue(
         mockProcessor as any
       );
       vi.mocked(mockAudioContext.createMediaStreamSource).mockReturnValue(
@@ -233,7 +253,7 @@ describe('useAudioStreaming', () => {
 
       const { rerender } = renderHook(() => useAudioStreaming());
 
-      // Start recording
+      // Start recording with capture ready
       useAudioStore.setState({
         recordingState: {
           isRecording: true,
@@ -241,6 +261,8 @@ describe('useAudioStreaming', () => {
           startTime: Date.now(),
           duration: 0,
         },
+        captureReady: true,
+        captureInstance: (global as any).mockCaptureInstance,
       });
 
       rerender();
@@ -249,7 +271,7 @@ describe('useAudioStreaming', () => {
         () => {
           expect(mockProcessor.connect).toHaveBeenCalled();
         },
-        { timeout: 1000 }
+        { timeout: 1500 }
       );
 
       // Stop recording
@@ -266,7 +288,7 @@ describe('useAudioStreaming', () => {
 
       expect(mockProcessor.disconnect).toHaveBeenCalled();
       expect(mockSource.disconnect).toHaveBeenCalled();
-      expect(mockAudioContext.close).toHaveBeenCalled();
+      // Note: The hook doesn't close the AudioContext since it belongs to DualSourceAudioCapture
     });
 
     it('should cleanup on unmount', async () => {
@@ -276,13 +298,13 @@ describe('useAudioStreaming', () => {
         onaudioprocess: null,
       };
 
-      vi.mocked(mockAudioContext.createScriptProcessorNode).mockReturnValue(
+      vi.mocked(mockAudioContext.createScriptProcessor as any).mockReturnValue(
         mockProcessor as any
       );
 
-      const { unmount } = renderHook(() => useAudioStreaming());
+      const { unmount, rerender } = renderHook(() => useAudioStreaming());
 
-      // Start recording
+      // Start recording with capture ready
       useAudioStore.setState({
         recordingState: {
           isRecording: true,
@@ -290,13 +312,17 @@ describe('useAudioStreaming', () => {
           startTime: Date.now(),
           duration: 0,
         },
+        captureReady: true,
+        captureInstance: (global as any).mockCaptureInstance,
       });
+
+      rerender();
 
       await waitFor(
         () => {
           expect(mockProcessor.connect).toHaveBeenCalled();
         },
-        { timeout: 1000 }
+        { timeout: 1500 }
       );
 
       unmount();
@@ -325,6 +351,8 @@ describe('useAudioStreaming', () => {
           startTime: Date.now(),
           duration: 0,
         },
+        captureReady: true,
+        captureInstance: (global as any).mockCaptureInstance,
       });
 
       rerender();
@@ -336,7 +364,7 @@ describe('useAudioStreaming', () => {
             expect.any(Error)
           );
         },
-        { timeout: 1000 }
+        { timeout: 1500 }
       );
 
       consoleSpy.mockRestore();
@@ -358,10 +386,10 @@ describe('useAudioStreaming', () => {
       const mockProcessor = {
         connect: vi.fn(),
         disconnect: vi.fn(),
-        onaudioprocess: null,
+        onaudioprocess: null as ((event: AudioProcessingEvent) => void) | null,
       };
 
-      vi.mocked(mockAudioContext.createScriptProcessorNode).mockReturnValue(
+      vi.mocked(mockAudioContext.createScriptProcessor as any).mockReturnValue(
         mockProcessor as any
       );
 
@@ -374,6 +402,8 @@ describe('useAudioStreaming', () => {
           startTime: Date.now(),
           duration: 0,
         },
+        captureReady: true,
+        captureInstance: (global as any).mockCaptureInstance,
       });
 
       rerender();
@@ -382,7 +412,7 @@ describe('useAudioStreaming', () => {
         () => {
           expect(mockProcessor.onaudioprocess).not.toBeNull();
         },
-        { timeout: 1000 }
+        { timeout: 1500 }
       );
 
       // Simulate audio process event

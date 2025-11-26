@@ -1,0 +1,1 @@
+I'm going to end up with a lot of gold. So in order for that gold to be interesting and you. useful for players, you have to make sure they have opportunities to spend it meaningfully. just like in real life. You can reach a level of wealth where you don't really have to. to work for anything which makes for a super boring game as your players imagine.

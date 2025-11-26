@@ -93,9 +93,16 @@ export class TranscriptionWebSocket {
    * Connect to WebSocket server.
    */
   connect(): void {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      console.warn('WebSocket already connected');
-      return;
+    // Prevent duplicate connections - check both OPEN and CONNECTING states
+    if (this.ws) {
+      if (this.ws.readyState === WebSocket.OPEN) {
+        console.warn('WebSocket already connected');
+        return;
+      }
+      if (this.ws.readyState === WebSocket.CONNECTING) {
+        console.warn('WebSocket connection already in progress');
+        return;
+      }
     }
 
     this.shouldReconnect = true;

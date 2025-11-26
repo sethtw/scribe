@@ -4,10 +4,35 @@ This module defines the core data structures used throughout the inference pipel
 All types use dataclasses for type safety and immutability where appropriate.
 """
 
-from dataclasses import dataclass
-from typing import Optional
+from dataclasses import dataclass, field
+from typing import List, Optional
 import numpy as np
 import numpy.typing as npt
+
+
+@dataclass(frozen=True)
+class WordTimestamp:
+    """A single word with timing and probability information.
+
+    Attributes:
+        word: The transcribed word
+        start: Start time in seconds (relative to segment start)
+        end: End time in seconds (relative to segment start)
+        probability: Model confidence for this word (0.0 to 1.0)
+    """
+    word: str
+    start: float
+    end: float
+    probability: float
+
+    def to_dict(self) -> dict:
+        """Convert to dictionary for JSON serialization."""
+        return {
+            "word": self.word,
+            "start": self.start,
+            "end": self.end,
+            "probability": self.probability,
+        }
 
 
 @dataclass(frozen=True)
@@ -19,11 +44,13 @@ class TranscriptSegment:
         end: End time in seconds (relative to session start)
         text: Transcribed text content
         confidence: Model confidence score (0.0 to 1.0)
+        words: Optional tuple of word-level timestamps
     """
     start: float
     end: float
     text: str
     confidence: float
+    words: tuple = ()  # Tuple of WordTimestamp (frozen dataclass requires immutable default)
 
     def __post_init__(self):
         """Validate segment invariants."""
@@ -38,6 +65,17 @@ class TranscriptSegment:
     def duration(self) -> float:
         """Duration of the segment in seconds."""
         return self.end - self.start
+
+    def to_dict(self) -> dict:
+        """Convert to dictionary for JSON serialization."""
+        return {
+            "start": self.start,
+            "end": self.end,
+            "text": self.text,
+            "confidence": self.confidence,
+            "words": [w.to_dict() for w in self.words] if self.words else [],
+            "duration": self.duration,
+        }
 
 
 @dataclass(frozen=True)
@@ -81,6 +119,7 @@ class AlignedSegment:
         speaker_id: Identifier of the speaker who said this text
         confidence: Transcription confidence score (0.0 to 1.0)
         is_overlap: True if multiple speakers were active during this segment
+        is_final: True if this is a finalized segment, False for interim updates
     """
     start: float
     end: float
@@ -88,6 +127,7 @@ class AlignedSegment:
     speaker_id: str
     confidence: float
     is_overlap: bool = False
+    is_final: bool = True  # Default to final for backward compatibility
 
     def __post_init__(self):
         """Validate segment invariants."""
@@ -114,6 +154,7 @@ class AlignedSegment:
             "speaker_id": self.speaker_id,
             "confidence": self.confidence,
             "is_overlap": self.is_overlap,
+            "is_final": self.is_final,
             "duration": self.duration
         }
 

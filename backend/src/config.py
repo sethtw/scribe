@@ -30,8 +30,8 @@ class Config:
     DEVICE: DeviceType = "cpu"
     COMPUTE_TYPE: ComputeType = "float32"
 
-    # Whisper Configuration
-    WHISPER_MODEL_SIZE: WhisperModelSize = "base.en"
+    # Whisper Configuration (tiny.en for CPU real-time streaming)
+    WHISPER_MODEL_SIZE: WhisperModelSize = "tiny.en"
     WHISPER_LANGUAGE: str = "en"
     WHISPER_BEAM_SIZE: int = 5
     WHISPER_BEST_OF: int = 5
@@ -90,9 +90,9 @@ class Config:
         except Exception as e:
             logger.warning(f"CUDA detection failed: {e}. Falling back to CPU.")
 
-        # CPU fallback
-        logger.info("Running on CPU. Using smaller model for acceptable RTF.")
-        cls.WHISPER_MODEL_SIZE = "base.en"  # base.en runs acceptably on CPU
+        # CPU fallback - use tiny.en for real-time streaming performance
+        logger.info("Running on CPU. Using tiny.en model for real-time streaming.")
+        cls.WHISPER_MODEL_SIZE = "tiny.en"  # tiny.en is 3x faster than base.en on CPU
         return "cpu", "float32"
 
     @classmethod
@@ -105,8 +105,8 @@ class Config:
         if force_cpu:
             cls.DEVICE = "cpu"
             cls.COMPUTE_TYPE = "float32"
-            cls.WHISPER_MODEL_SIZE = "base.en"
-            logger.info("Forced CPU mode enabled")
+            cls.WHISPER_MODEL_SIZE = "tiny.en"
+            logger.info("Forced CPU mode enabled (using tiny.en for real-time streaming)")
         else:
             cls.DEVICE, cls.COMPUTE_TYPE = cls.detect_device()
 

@@ -11,7 +11,7 @@ import numpy as np
 import numpy.typing as npt
 from faster_whisper import WhisperModel
 
-from src.types import ModelInfo, TranscriptSegment
+from src.types import ModelInfo, TranscriptSegment, WordTimestamp
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +75,7 @@ class WhisperASR:
         initial_prompt: str = "",
         vad_filter: bool = False,
         beam_size: int = 5,
+        word_timestamps: bool = True,
     ) -> List[TranscriptSegment]:
         """Transcribe audio to text with timestamps.
 
@@ -83,9 +84,10 @@ class WhisperASR:
             initial_prompt: Conditioning prompt for vocabulary priming
             vad_filter: Enable VAD filtering to skip silence
             beam_size: Beam search size (higher = more accurate, slower)
+            word_timestamps: Enable word-level timestamps (recommended)
 
         Returns:
-            List of TranscriptSegment with text and timestamps
+            List of TranscriptSegment with text, timestamps, and word-level data
 
         Raises:
             ValueError: If audio format is invalid
@@ -98,10 +100,17 @@ class WhisperASR:
         if audio.dtype != np.float32:
             raise ValueError(f"Audio must be float32, got {audio.dtype}")
 
-        # Prepare transcription parameters
+        # Prepare transcription parameters with optimizations from best practices
         kwargs = {
             "beam_size": beam_size,
             "language": self.language,
+            # Optimization parameters for streaming quality
+            "word_timestamps": word_timestamps,
+            "temperature": 0.0,  # Deterministic output, reduces hallucinations
+            "compression_ratio_threshold": 2.4,  # Filter hallucinated repetitions
+            "log_prob_threshold": -1.0,  # Skip very low confidence segments
+            "no_speech_threshold": 0.6,  # Confidence cutoff for no-speech
+            "condition_on_previous_text": True,  # Context continuity
         }
 
         if initial_prompt:
@@ -116,14 +125,29 @@ class WhisperASR:
         try:
             segments_iter, info = self.model.transcribe(audio, **kwargs)
 
-            # Convert iterator to list of TranscriptSegment
+            # Convert iterator to list of TranscriptSegment with word-level data
             segments = []
             for seg in segments_iter:
+                # Extract word-level timestamps if available
+                words_tuple = ()
+                if word_timestamps and hasattr(seg, "words") and seg.words:
+                    words_tuple = tuple(
+                        WordTimestamp(
+                            word=w.word.strip(),
+                            start=w.start,
+                            end=w.end,
+                            probability=w.probability,
+                        )
+                        for w in seg.words
+                        if w.word.strip()  # Skip empty words
+                    )
+
                 transcript_seg = TranscriptSegment(
                     start=seg.start,
                     end=seg.end,
                     text=seg.text.strip(),
                     confidence=self._calculate_confidence(seg),
+                    words=words_tuple,
                 )
                 segments.append(transcript_seg)
 
@@ -190,6 +214,7 @@ class WhisperASR:
         audio_path: str,
         initial_prompt: str = "",
         vad_filter: bool = True,
+        word_timestamps: bool = True,
     ) -> List[TranscriptSegment]:
         """Transcribe audio file directly (convenience method).
 
@@ -197,16 +222,23 @@ class WhisperASR:
             audio_path: Path to audio file (any format supported by ffmpeg)
             initial_prompt: Conditioning prompt
             vad_filter: Enable VAD filtering
+            word_timestamps: Enable word-level timestamps
 
         Returns:
-            List of TranscriptSegment
+            List of TranscriptSegment with word-level data
         """
         logger.info(f"Transcribing file: {audio_path}")
 
-        # Faster-Whisper can transcribe files directly
+        # Faster-Whisper can transcribe files directly with optimizations
         kwargs = {
             "beam_size": 5,
             "language": self.language,
+            "word_timestamps": word_timestamps,
+            "temperature": 0.0,
+            "compression_ratio_threshold": 2.4,
+            "log_prob_threshold": -1.0,
+            "no_speech_threshold": 0.6,
+            "condition_on_previous_text": True,
         }
 
         if initial_prompt:
@@ -220,11 +252,26 @@ class WhisperASR:
 
             segments = []
             for seg in segments_iter:
+                # Extract word-level timestamps if available
+                words_tuple = ()
+                if word_timestamps and hasattr(seg, "words") and seg.words:
+                    words_tuple = tuple(
+                        WordTimestamp(
+                            word=w.word.strip(),
+                            start=w.start,
+                            end=w.end,
+                            probability=w.probability,
+                        )
+                        for w in seg.words
+                        if w.word.strip()
+                    )
+
                 transcript_seg = TranscriptSegment(
                     start=seg.start,
                     end=seg.end,
                     text=seg.text.strip(),
                     confidence=self._calculate_confidence(seg),
+                    words=words_tuple,
                 )
                 segments.append(transcript_seg)
 

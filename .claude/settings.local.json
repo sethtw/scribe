@@ -21,7 +21,17 @@
       "Bash(npm run lint:*)",
       "Bash(npm run build:*)",
       "Bash(pytest:*)",
-      "Bash(npm run dev:*)"
+      "Bash(npm run dev:*)",
+      "Bash(npx eslint:*)",
+      "Bash(tasklist:*)",
+      "Bash(findstr:*)",
+      "Bash(netstat:*)",
+      "Bash(taskkill:*)",
+      "Bash(cmd //c \"taskkill /F /PID 38196\")",
+      "Bash(cmd //c \"taskkill /F /PID 31180\")",
+      "Bash(powershell -Command \"Get-NetTCPConnection -LocalPort 8080 | Select-Object OwningProcess\")",
+      "Bash(powershell -Command \"Stop-Process -Id 31180 -Force\")",
+      "Bash(powershell -Command:*)"
     ],
     "deny": [],
     "ask": []

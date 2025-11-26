@@ -7,7 +7,7 @@ all processing stages to convert audio to speaker-labeled transcripts.
 import base64
 import logging
 import time
-from collections import deque
+from collections import Counter
 from typing import List, Optional, Literal
 from pathlib import Path
 
@@ -95,18 +95,64 @@ class InferencePipeline:
                 self.diarizer = None
                 logger.info("Diarization disabled")
 
-            # Streaming state (Phase 3)
-            self.stream_buffer: deque[bytes] = deque()
-            self.stream_buffer_size: int = 0  # Bytes
-            self.max_buffer_seconds: int = 10  # Maximum buffer duration
-            self.session_time_seconds: float = 0.0  # Total session time
-            self.processing_threshold_seconds: float = 3.0  # Min audio before processing
+            # Streaming state (Phase 3) - VAD-gated with frame tracking
+            # Audio buffer stores float32 samples for direct VAD/ASR use
+            self.audio_buffer: npt.NDArray[np.float32] = np.array([], dtype=np.float32)
+            self.max_buffer_samples: int = 30 * 16000  # 30 seconds max buffer
+
+            # Frame tracking - absolute sample positions prevent re-transcription
+            self.session_sample_count: int = 0  # Total samples received in session
+            self.last_transcribed_sample: int = 0  # Last sample that was transcribed
+            self.buffer_start_sample: int = 0  # Session sample index where buffer starts
+
+            # VAD-based speech detection state
+            self.in_speech: bool = False  # Currently detecting speech
+            self.speech_start_sample: int = 0  # Sample index where current speech started
+            self.silence_duration: float = 0.0  # Accumulated silence duration
+            self.min_silence_to_segment: float = 0.5  # Seconds of silence to end segment (reduced for faster response)
+            self.min_speech_duration: float = 0.5  # Minimum speech length to transcribe
+            self.max_segment_duration: float = 10.0  # Force transcription after 10 seconds
+            self.inactivity_timeout: float = 3.0  # Flush pending audio after 3s of no speech
+            self.last_speech_time: float = 0.0  # Session time when speech was last detected
+
+            # Interim update tracking (for responsive UI during speech)
+            self.last_interim_time: float = 0.0  # Session time of last interim transcription
+            self.interim_interval: float = 1.5  # Seconds between interim updates during speech
+
+            # Session tracking
+            self.session_time_seconds: float = 0.0
 
             logger.info("Inference pipeline ready")
 
         except Exception as e:
             logger.error(f"Pipeline initialization failed: {e}")
             raise RuntimeError(f"Failed to initialize pipeline: {e}") from e
+
+    # Compatibility properties for tests
+    @property
+    def stream_buffer_size(self) -> int:
+        """Return buffer size in bytes (for test compatibility)."""
+        return len(self.audio_buffer) * 2  # float32 samples → 16-bit bytes equivalent
+
+    @property
+    def max_buffer_seconds(self) -> int:
+        """Return max buffer duration in seconds (for test compatibility)."""
+        return self.max_buffer_samples // 16000
+
+    @property
+    def stream_buffer(self) -> npt.NDArray[np.float32]:
+        """Return audio buffer (for test compatibility)."""
+        return self.audio_buffer
+
+    @property
+    def processing_threshold_seconds(self) -> float:
+        """Return min speech duration threshold (for test compatibility)."""
+        return self.min_speech_duration
+
+    @processing_threshold_seconds.setter
+    def processing_threshold_seconds(self, value: float) -> None:
+        """Set min speech duration threshold (for test compatibility)."""
+        self.min_speech_duration = value
 
     def process_audio_file(
         self,
@@ -221,10 +267,11 @@ class InferencePipeline:
         encoding: Literal["raw", "base64"] = "raw",
         initial_prompt: str = "",
     ) -> List[AlignedSegment]:
-        """Process streaming audio chunk and return transcript segments.
+        """Process streaming audio using VAD-gated segmentation.
 
-        This method accumulates audio chunks in a ring buffer and processes
-        them incrementally when sufficient audio is available.
+        Uses Voice Activity Detection to identify complete speech segments,
+        then transcribes only when speech ends (silence detected). Each audio
+        frame is tracked to prevent re-transcription.
 
         Args:
             audio_chunk: Audio data (bytes or base64 string)
@@ -232,12 +279,12 @@ class InferencePipeline:
             initial_prompt: Conditioning prompt for ASR (D&D vocabulary)
 
         Returns:
-            List of AlignedSegment (may be empty if insufficient audio)
+            List of AlignedSegment (empty until speech segment completes)
 
         Raises:
             ValueError: If encoding is invalid or audio data is malformed
         """
-        # Decode audio if base64
+        # Decode audio chunk to bytes
         if encoding == "base64":
             if isinstance(audio_chunk, str):
                 try:
@@ -254,81 +301,179 @@ class InferencePipeline:
         else:
             raise ValueError(f"Unknown encoding: {encoding}")
 
-        # Add to ring buffer
-        self.stream_buffer.append(audio_bytes)
-        self.stream_buffer_size += len(audio_bytes)
-
-        # Update session time (assume 16kHz, 16-bit PCM)
-        samples = len(audio_bytes) // 2  # 16-bit = 2 bytes per sample
-        duration_seconds = samples / 16000
-        self.session_time_seconds += duration_seconds
-
-        # Enforce maximum buffer size (drop oldest chunks)
-        max_buffer_bytes = self.max_buffer_seconds * 16000 * 2
-        while self.stream_buffer_size > max_buffer_bytes:
-            if self.stream_buffer:
-                oldest_chunk = self.stream_buffer.popleft()
-                self.stream_buffer_size -= len(oldest_chunk)
-                logger.debug("Dropped oldest chunk from buffer (overflow)")
-
-        # Check if we have enough audio to process
-        buffer_duration = self.stream_buffer_size / (16000 * 2)
-        if buffer_duration < self.processing_threshold_seconds:
-            logger.debug(f"Buffer duration {buffer_duration:.2f}s < threshold {self.processing_threshold_seconds}s, accumulating...")
-            return []  # Not enough audio yet
-
-        # Combine buffered chunks into numpy array
+        # Convert bytes to float32 samples (16-bit PCM → normalized float)
         try:
-            combined_bytes = b"".join(self.stream_buffer)
-            audio_array = np.frombuffer(combined_bytes, dtype=np.int16)
-            audio_float = audio_array.astype(np.float32) / 32768.0  # Normalize to [-1, 1]
-
-            logger.debug(f"Processing {len(audio_float)/16000:.2f}s of buffered audio")
-
+            audio_int16 = np.frombuffer(audio_bytes, dtype=np.int16)
+            audio_float = audio_int16.astype(np.float32) / 32768.0
         except Exception as e:
-            logger.error(f"Failed to convert audio buffer: {e}")
+            logger.error(f"Failed to convert audio chunk: {e}")
             return []
 
-        # Check for voice activity (if VAD enabled)
-        if self.vad is not None:
-            is_silence = self.vad.is_silence(audio_float)
-            if is_silence:
-                logger.debug("No speech detected in buffer, skipping processing")
-                # Clear buffer to avoid reprocessing silence
-                self.stream_buffer.clear()
-                self.stream_buffer_size = 0
-                return []
+        num_samples = len(audio_float)
+        chunk_duration = num_samples / 16000
+
+        # Update session tracking
+        self.session_sample_count += num_samples
+        self.session_time_seconds += chunk_duration
+
+        # Append to buffer
+        self.audio_buffer = np.concatenate([self.audio_buffer, audio_float])
+
+        # Enforce max buffer size (drop oldest samples, update tracking)
+        if len(self.audio_buffer) > self.max_buffer_samples:
+            excess = len(self.audio_buffer) - self.max_buffer_samples
+            self.audio_buffer = self.audio_buffer[excess:]
+            self.buffer_start_sample += excess
+            # If we dropped samples we haven't transcribed, update tracking
+            if self.last_transcribed_sample < self.buffer_start_sample:
+                self.last_transcribed_sample = self.buffer_start_sample
+            logger.debug(f"Buffer overflow: dropped {excess} samples")
+
+        # Run VAD on recent audio to detect speech/silence
+        segments_to_return: List[AlignedSegment] = []
+
+        if self.vad is not None and len(self.audio_buffer) >= 8000:  # Need 0.5s min
+            # Check VAD on the new chunk
+            is_silence = self.vad.is_silence(audio_float, min_speech_duration_ms=100)
+
+            if not is_silence:
+                # Speech detected
+                self.last_speech_time = self.session_time_seconds
+                if not self.in_speech:
+                    # Speech just started
+                    self.in_speech = True
+                    self.speech_start_sample = self.session_sample_count - num_samples
+                    logger.debug(f"Speech started at sample {self.speech_start_sample}")
+                self.silence_duration = 0.0
+            else:
+                # Silence detected
+                self.silence_duration += chunk_duration
+
+                if self.in_speech:
+                    # Check if silence is long enough to end segment
+                    speech_duration = (self.session_sample_count - self.speech_start_sample) / 16000
+
+                    if self.silence_duration >= self.min_silence_to_segment:
+                        # End of speech segment - transcribe it
+                        logger.debug(f"Speech ended: {speech_duration:.2f}s speech, {self.silence_duration:.2f}s silence")
+
+                        if speech_duration >= self.min_speech_duration:
+                            segments_to_return = self._transcribe_speech_segment(initial_prompt)
+
+                        # Reset speech state
+                        self.in_speech = False
+                        self.speech_start_sample = 0
+                        self.silence_duration = 0.0
+
+            # During active speech, send periodic interim updates for responsive UI
+            if self.in_speech and not segments_to_return:
+                speech_duration = (self.session_sample_count - self.speech_start_sample) / 16000
+                time_since_interim = self.session_time_seconds - self.last_interim_time
+
+                # Send interim update if enough time passed and speech is long enough
+                if time_since_interim >= self.interim_interval and speech_duration >= 1.0:
+                    logger.info(f"Sending interim update: {speech_duration:.2f}s speech, {time_since_interim:.2f}s since last")
+                    # For interim, transcribe from speech start (not last_transcribed)
+                    interim_segments = self._transcribe_interim(initial_prompt)
+                    if interim_segments:
+                        # Filter out hallucinations from interim segments
+                        interim_segments = [
+                            seg for seg in interim_segments
+                            if not self._detect_repetition(seg.text)
+                        ]
+                        if interim_segments:
+                            segments_to_return = interim_segments
+                            self.last_interim_time = self.session_time_seconds
+
+            # Force transcription if segment is too long (max 10 seconds)
+            if self.in_speech:
+                speech_duration = (self.session_sample_count - self.speech_start_sample) / 16000
+                if speech_duration >= self.max_segment_duration:
+                    logger.info(f"Forcing transcription: segment reached {speech_duration:.2f}s")
+                    segments_to_return = self._transcribe_speech_segment(initial_prompt)
+                    # Keep tracking speech (don't reset in_speech)
+                    self.speech_start_sample = self.session_sample_count
+                    self.last_interim_time = self.session_time_seconds
+
+            # Inactivity timeout: flush pending audio after 3s of no speech
+            if not self.in_speech and self.last_speech_time > 0:
+                time_since_speech = self.session_time_seconds - self.last_speech_time
+                pending_samples = self.session_sample_count - self.last_transcribed_sample
+                pending_duration = pending_samples / 16000
+
+                if time_since_speech >= self.inactivity_timeout and pending_duration >= self.min_speech_duration:
+                    logger.info(f"Inactivity timeout: {time_since_speech:.1f}s since speech, flushing {pending_duration:.2f}s")
+                    segments_to_return = self._transcribe_speech_segment(initial_prompt)
+                    self.last_speech_time = 0.0  # Reset to avoid repeated flush
+
+        return segments_to_return
+
+    def _transcribe_speech_segment(
+        self, initial_prompt: str = "", is_final: bool = True
+    ) -> List[AlignedSegment]:
+        """Transcribe the current speech segment in the buffer.
+
+        Only transcribes audio that hasn't been transcribed before (frame tracking).
+
+        Args:
+            initial_prompt: Conditioning prompt for ASR
+            is_final: True for finalized segments, False for interim updates
+
+        Returns:
+            List of aligned segments from transcription
+        """
+        # Calculate which samples to transcribe (only new ones)
+        buffer_end_sample = self.buffer_start_sample + len(self.audio_buffer)
+
+        # Start from last transcribed sample (avoid re-transcription)
+        start_sample = max(self.last_transcribed_sample, self.buffer_start_sample)
+        start_idx = start_sample - self.buffer_start_sample
+        end_idx = len(self.audio_buffer)
+
+        if start_idx >= end_idx:
+            logger.debug("No new audio to transcribe")
+            return []
+
+        # Extract audio segment to transcribe
+        audio_to_transcribe = self.audio_buffer[start_idx:end_idx]
+        segment_duration = len(audio_to_transcribe) / 16000
+
+        if segment_duration < self.min_speech_duration:
+            logger.debug(f"Segment too short: {segment_duration:.2f}s")
+            return []
+
+        logger.info(f"Transcribing {segment_duration:.2f}s of audio (samples {start_sample}-{buffer_end_sample})")
+
+        # Calculate timestamp offset relative to session start
+        time_offset = start_sample / 16000
 
         # Stage 1: Transcription
         try:
             transcript_segments = self.asr.transcribe(
-                audio_float,
+                audio_to_transcribe,
                 initial_prompt=initial_prompt,
             )
 
             if not transcript_segments:
                 logger.debug("ASR returned no segments")
-                self.stream_buffer.clear()
-                self.stream_buffer_size = 0
+                # Still update tracking to avoid re-attempting
+                self.last_transcribed_sample = buffer_end_sample
                 return []
 
             logger.debug(f"ASR transcribed {len(transcript_segments)} segments")
 
         except Exception as e:
             logger.error(f"ASR transcription failed: {e}")
-            self.stream_buffer.clear()
-            self.stream_buffer_size = 0
             return []
 
         # Stage 2: Diarization (if enabled)
         if self.enable_diarization and self.diarizer is not None:
             try:
                 speaker_segments = self.diarizer.process_chunk(
-                    audio_float,
+                    audio_to_transcribe,
                     sample_rate=16000,
                 )
                 logger.debug(f"Diarizer detected {len(speaker_segments)} speaker segments")
-
             except Exception as e:
                 logger.error(f"Diarization failed: {e}")
                 speaker_segments = []
@@ -342,22 +487,36 @@ class InferencePipeline:
                 speaker_segments,
                 overlap_threshold=self.config.OVERLAP_THRESHOLD,
             )
-
-            logger.info(f"Processed streaming audio: {len(aligned)} aligned segments")
-
         except Exception as e:
             logger.error(f"Alignment failed: {e}")
             aligned = []
 
-        # Clear buffer after processing (keep last 2 seconds for context)
-        context_bytes = 16000 * 2 * 2  # 2 seconds at 16kHz, 16-bit
-        if self.stream_buffer_size > context_bytes:
-            # Keep last 2 seconds
-            while self.stream_buffer_size > context_bytes:
-                if self.stream_buffer:
-                    old_chunk = self.stream_buffer.popleft()
-                    self.stream_buffer_size -= len(old_chunk)
+        # Clamp and adjust timestamps to be relative to session start
+        # Whisper sometimes produces timestamps beyond audio duration - clamp to prevent false overlaps
+        max_segment_end = segment_duration  # Maximum valid end time for this chunk
+        aligned = [
+            AlignedSegment(
+                start=time_offset + max(0, seg.start),
+                end=time_offset + min(seg.end, max_segment_end),
+                text=seg.text,
+                speaker_id=seg.speaker_id,
+                confidence=seg.confidence,
+                is_final=is_final,
+            )
+            for seg in aligned
+        ]
 
+        # Update frame tracking - mark these samples as transcribed
+        self.last_transcribed_sample = buffer_end_sample
+
+        # Clear transcribed audio from buffer (keep small context)
+        context_samples = int(0.2 * 16000)  # 200ms context
+        if len(self.audio_buffer) > context_samples:
+            samples_to_remove = len(self.audio_buffer) - context_samples
+            self.audio_buffer = self.audio_buffer[samples_to_remove:]
+            self.buffer_start_sample += samples_to_remove
+
+        logger.info(f"Transcribed segment: {len(aligned)} aligned segments")
         return aligned
 
     def get_model_info(self) -> dict:
@@ -383,14 +542,187 @@ class InferencePipeline:
     def reset(self) -> None:
         """Reset pipeline state (for streaming scenarios).
 
-        Clears speaker memory in diarization and streaming buffer.
+        Clears speaker memory in diarization, audio buffer, and frame tracking.
         """
         if self.diarizer:
             self.diarizer.reset_session()
 
-        # Clear streaming state
-        self.stream_buffer.clear()
-        self.stream_buffer_size = 0
+        # Clear audio buffer
+        self.audio_buffer = np.array([], dtype=np.float32)
+
+        # Reset frame tracking
+        self.session_sample_count = 0
+        self.last_transcribed_sample = 0
+        self.buffer_start_sample = 0
+
+        # Reset VAD state
+        self.in_speech = False
+        self.speech_start_sample = 0
+        self.silence_duration = 0.0
+        self.last_speech_time = 0.0
+
+        # Reset session time
         self.session_time_seconds = 0.0
 
+        # Reset interim tracking
+        self.last_interim_time = 0.0
+
         logger.info("Pipeline reset")
+
+    def _transcribe_interim(self, initial_prompt: str = "") -> List[AlignedSegment]:
+        """Transcribe accumulated speech for interim update.
+
+        Unlike _transcribe_speech_segment, this:
+        - Always starts from speech_start_sample (not last_transcribed)
+        - Does NOT update last_transcribed_sample (so final can re-transcribe)
+        - Marks segments as is_final=False
+
+        Args:
+            initial_prompt: Conditioning prompt for ASR
+
+        Returns:
+            List of interim aligned segments
+        """
+        # Calculate speech buffer boundaries
+        speech_start_in_buffer = max(0, self.speech_start_sample - self.buffer_start_sample)
+        buffer_end = len(self.audio_buffer)
+
+        if speech_start_in_buffer >= buffer_end:
+            logger.debug("No speech audio in buffer for interim")
+            return []
+
+        # Extract speech audio from buffer
+        audio_to_transcribe = self.audio_buffer[speech_start_in_buffer:buffer_end]
+        segment_duration = len(audio_to_transcribe) / 16000
+
+        if segment_duration < 0.5:  # Need at least 0.5s for meaningful interim
+            logger.debug(f"Interim segment too short: {segment_duration:.2f}s")
+            return []
+
+        logger.info(f"Interim transcribing {segment_duration:.2f}s of speech")
+
+        # Calculate timestamp offset
+        time_offset = self.speech_start_sample / 16000
+
+        # Transcribe
+        try:
+            transcript_segments = self.asr.transcribe(
+                audio_to_transcribe,
+                initial_prompt=initial_prompt,
+            )
+
+            if not transcript_segments:
+                logger.debug("ASR returned no segments for interim")
+                return []
+
+        except Exception as e:
+            logger.error(f"Interim ASR failed: {e}")
+            return []
+
+        # Diarization (if enabled)
+        if self.enable_diarization and self.diarizer is not None:
+            try:
+                speaker_segments = self.diarizer.process_chunk(
+                    audio_to_transcribe,
+                    sample_rate=16000,
+                )
+            except Exception as e:
+                logger.error(f"Interim diarization failed: {e}")
+                speaker_segments = []
+        else:
+            speaker_segments = []
+
+        # Alignment
+        try:
+            aligned = align_transcript_with_speakers(
+                transcript_segments,
+                speaker_segments,
+                overlap_threshold=self.config.OVERLAP_THRESHOLD,
+            )
+        except Exception as e:
+            logger.error(f"Interim alignment failed: {e}")
+            aligned = []
+
+        # Adjust timestamps and mark as interim
+        max_segment_end = segment_duration
+        aligned = [
+            AlignedSegment(
+                start=time_offset + max(0, seg.start),
+                end=time_offset + min(seg.end, max_segment_end),
+                text=seg.text,
+                speaker_id=seg.speaker_id,
+                confidence=seg.confidence,
+                is_final=False,  # Mark as interim
+            )
+            for seg in aligned
+        ]
+
+        # NOTE: Do NOT update last_transcribed_sample - final will re-transcribe
+        logger.info(f"Interim produced {len(aligned)} segments")
+        return aligned
+
+    def _detect_repetition(self, text: str, threshold: float = 0.25) -> bool:
+        """Detect hallucinated repetitions in transcription.
+
+        Whisper sometimes hallucinates repeated phrases when audio is unclear.
+        This method detects such patterns with aggressive filtering.
+
+        Args:
+            text: Transcribed text to check
+            threshold: Ratio of repeated content to flag as hallucination (lowered to 0.25)
+
+        Returns:
+            True if text appears to be a hallucination, False otherwise
+        """
+        if not text or len(text) < 10:
+            return False
+
+        # Split into words
+        words = text.lower().split()
+        if len(words) < 3:
+            return False
+
+        # Check for repeated single words (e.g., "for for for")
+        word_counts = Counter(words)
+        most_common_word = word_counts.most_common(1)
+        if most_common_word:
+            word, count = most_common_word[0]
+            # If a single word repeats 3+ times in a short segment, it's likely hallucination
+            if count >= 3 and count / len(words) > 0.4:
+                logger.info(f"Detected word repetition: '{word}' x{count}")
+                return True
+
+        # Check for consecutive repeated words (e.g., "so so so")
+        consecutive_count = 1
+        for i in range(1, len(words)):
+            if words[i] == words[i - 1]:
+                consecutive_count += 1
+                if consecutive_count >= 3:
+                    logger.info(f"Detected consecutive repetition: '{words[i]}' x{consecutive_count}")
+                    return True
+            else:
+                consecutive_count = 1
+
+        # Check for repeated phrases (2-5 word ngrams)
+        for ngram_size in [2, 3, 4, 5]:
+            if len(words) < ngram_size * 2:
+                continue
+
+            ngrams = [
+                " ".join(words[i : i + ngram_size])
+                for i in range(len(words) - ngram_size + 1)
+            ]
+
+            # Count occurrences
+            counts = Counter(ngrams)
+            most_common = counts.most_common(1)
+
+            if most_common:
+                phrase, count = most_common[0]
+                # If any phrase repeats more than threshold ratio of total ngrams
+                # Also flag if same phrase appears 3+ times regardless of ratio
+                if count >= 3 or (count >= 2 and count / len(ngrams) > threshold):
+                    logger.info(f"Detected phrase repetition: '{phrase}' x{count}")
+                    return True
+
+        return False

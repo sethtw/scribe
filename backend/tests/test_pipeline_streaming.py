@@ -57,9 +57,9 @@ class TestStreamingAudioProcessing:
         assert pipeline.stream_buffer_size > 0
 
     def test_process_audio_stream_returns_segments_when_ready(self, pipeline):
-        """Segments returned when sufficient audio accumulated."""
+        """Segments returned when speech ends (silence detected after speech)."""
         # Mock ASR to return transcript segments
-        pipeline.asr.transcribe_audio = MagicMock(return_value=[
+        pipeline.asr.transcribe = MagicMock(return_value=[
             TranscriptSegment(
                 text="The rogue rolls for stealth",
                 start=0.0,
@@ -68,24 +68,45 @@ class TestStreamingAudioProcessing:
             )
         ])
 
-        # Send enough audio to trigger processing (5 seconds)
-        audio_samples = np.zeros(80000, dtype=np.int16)  # 5 seconds at 16kHz
-        audio_bytes = audio_samples.tobytes()
+        # Mock diarizer
+        mock_speaker_segment = MagicMock()
+        mock_speaker_segment.speaker_id = "speaker_0"
+        mock_speaker_segment.start = 0.0
+        mock_speaker_segment.end = 2.5
+        pipeline.diarizer.process_chunk = MagicMock(return_value=[mock_speaker_segment])
 
-        result = pipeline.process_audio_stream(audio_bytes)
+        # Step 1: Send speech audio (VAD returns False = speech detected)
+        pipeline.vad.is_silence = MagicMock(return_value=False)
+        speech_samples = np.zeros(80000, dtype=np.int16)  # 5 seconds speech
+        pipeline.process_audio_stream(speech_samples.tobytes())
 
-        # Should return transcript segments
+        # Step 2: Send silence audio to trigger transcription (VAD returns True)
+        # Need multiple silence chunks to exceed min_silence_to_segment (0.7s)
+        pipeline.vad.is_silence = MagicMock(return_value=True)
+        for _ in range(3):  # 3 x 0.5s = 1.5s of silence
+            silence_samples = np.zeros(8000, dtype=np.int16)  # 0.5 seconds
+            result = pipeline.process_audio_stream(silence_samples.tobytes())
+            if result:
+                break
+
+        # Should return transcript segments after silence ends speech
         assert len(result) > 0
         assert isinstance(result[0], AlignedSegment)
 
     def test_process_audio_stream_maintains_speaker_consistency(self, pipeline):
         """Speaker IDs remain consistent across chunks."""
-        # Mock diarizer to return speaker segments
-        pipeline.diarizer.process_streaming_audio = MagicMock(return_value=[
-            MagicMock(speaker="speaker_0", start=0.0, end=2.5),
-        ])
+        # Mock VAD to detect speech
+        pipeline.vad.is_silence = MagicMock(return_value=False)
 
-        pipeline.asr.transcribe_audio = MagicMock(return_value=[
+        # Mock diarizer to return speaker segments (method is 'process_chunk')
+        mock_speaker_segment = MagicMock()
+        mock_speaker_segment.speaker_id = "speaker_0"
+        mock_speaker_segment.start = 0.0
+        mock_speaker_segment.end = 2.5
+        pipeline.diarizer.process_chunk = MagicMock(return_value=[mock_speaker_segment])
+
+        # Mock ASR (method is 'transcribe')
+        pipeline.asr.transcribe = MagicMock(return_value=[
             TranscriptSegment(text="First chunk", start=0.0, end=2.5, confidence=0.95),
         ])
 
@@ -103,8 +124,8 @@ class TestStreamingAudioProcessing:
 
     def test_process_audio_stream_handles_silence(self, pipeline):
         """Silence chunks don't produce spurious transcripts."""
-        # Mock VAD to detect silence
-        pipeline.vad.detect_voice_activity = MagicMock(return_value=False)
+        # Mock VAD to detect silence (is_silence returns True for silence)
+        pipeline.vad.is_silence = MagicMock(return_value=True)
 
         audio_samples = np.zeros(80000, dtype=np.int16)  # Silent audio
         audio_bytes = audio_samples.tobytes()
@@ -184,8 +205,11 @@ class TestStreamingProcessingFlow:
              patch("src.pipeline.StreamingDiarizer"):
             pipeline = InferencePipeline(enable_vad=True, enable_diarization=True)
 
-            # Mock ASR
-            pipeline.asr.transcribe_audio = MagicMock(return_value=[
+            # Mock VAD to detect speech
+            pipeline.vad.is_silence = MagicMock(return_value=False)
+
+            # Mock ASR (method is 'transcribe')
+            pipeline.asr.transcribe = MagicMock(return_value=[
                 TranscriptSegment(text="Test", start=0.0, end=1.0, confidence=0.95),
             ])
 
@@ -195,7 +219,8 @@ class TestStreamingProcessingFlow:
             mock_speaker_segment.start = 0.0
             mock_speaker_segment.end = 1.0
 
-            pipeline.diarizer.process_streaming_audio = MagicMock(return_value=[
+            # Method is 'process_chunk'
+            pipeline.diarizer.process_chunk = MagicMock(return_value=[
                 mock_speaker_segment,
             ])
 
@@ -256,7 +281,18 @@ class TestStreamingTimestamps:
 
     def test_streaming_timestamps_monotonic(self, pipeline):
         """Segment timestamps increase monotonically."""
-        pipeline.asr.transcribe_audio = MagicMock(side_effect=[
+        # Mock VAD to detect speech
+        pipeline.vad.is_silence = MagicMock(return_value=False)
+
+        # Mock diarizer
+        mock_speaker_segment = MagicMock()
+        mock_speaker_segment.speaker_id = "speaker_0"
+        mock_speaker_segment.start = 0.0
+        mock_speaker_segment.end = 2.0
+        pipeline.diarizer.process_chunk = MagicMock(return_value=[mock_speaker_segment])
+
+        # Mock ASR (method is 'transcribe')
+        pipeline.asr.transcribe = MagicMock(side_effect=[
             [TranscriptSegment(text="First", start=0.0, end=1.0, confidence=0.95)],
             [TranscriptSegment(text="Second", start=1.0, end=2.0, confidence=0.95)],
         ])

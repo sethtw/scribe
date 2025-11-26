@@ -110,12 +110,16 @@ class TestWhisperASR:
         """Test retrieval of model configuration info."""
         info = asr.get_model_info()
 
-        assert "name" in info
-        assert "device" in info
-        assert "compute_type" in info
-        assert info["name"] == "tiny"
-        assert info["device"] == "cpu"
-        assert info["compute_type"] == "float32"
+        # ModelInfo is a dataclass - use attribute access
+        assert info.name == "tiny"
+        assert info.device == "cpu"
+        assert info.compute_type == "float32"
+
+        # Also verify to_dict() works
+        info_dict = info.to_dict()
+        assert "name" in info_dict
+        assert "device" in info_dict
+        assert "compute_type" in info_dict
 
     def test_empty_audio(self, asr):
         """Test handling of empty audio array."""
@@ -178,9 +182,13 @@ class TestWhisperASR:
             language="en"
         )
 
+        # Language is stored on the ASR instance, not in ModelInfo
+        assert asr_en.language == "en"
+
+        # ModelInfo should still be valid
         info = asr_en.get_model_info()
-        assert "language" in info
-        assert info["language"] == "en"
+        assert info.name == "tiny.en"
+        assert info.device == "cpu"
 
     def test_vad_integration(self, asr):
         """Test that VAD filtering can be enabled."""

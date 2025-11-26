@@ -109,11 +109,29 @@ global.AudioContext = class MockAudioContext {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 } as any;
 
-// Mock getUserMedia
- 
+// Helper to create a MediaStream with audio tracks (for system audio tests)
+function createMockMediaStreamWithAudioTrack(): MediaStream {
+  const stream = new MediaStream();
+  const mockAudioTrack = {
+    id: 'mock-audio-track',
+    kind: 'audio',
+    enabled: true,
+    readyState: 'live',
+    stop: vi.fn(),
+  };
+  // Add the track to internal array
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (stream as any).tracks = [mockAudioTrack];
+  // Override getAudioTracks to return the mock track
+  stream.getAudioTracks = vi.fn().mockReturnValue([mockAudioTrack]);
+  stream.getTracks = vi.fn().mockReturnValue([mockAudioTrack]);
+  return stream;
+}
+
+// Mock getUserMedia and getDisplayMedia
 global.navigator.mediaDevices = {
-  getUserMedia: vi.fn().mockResolvedValue(new MediaStream()),
-  getDisplayMedia: vi.fn().mockResolvedValue(new MediaStream()),
+  getUserMedia: vi.fn().mockImplementation(() => Promise.resolve(new MediaStream())),
+  getDisplayMedia: vi.fn().mockImplementation(() => Promise.resolve(createMockMediaStreamWithAudioTrack())),
   enumerateDevices: vi.fn().mockResolvedValue([]),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 } as any;

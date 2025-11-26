@@ -40,7 +40,41 @@ const GENERIC_FILLER_PATTERNS: RegExp[] = [
   /^\s*,+\s*$/,
   /^\s*-+\s*$/,
   /^\s*\*+\s*$/,
+
+  // Common start-of-audio hallucinations (Whisper produces these on noise/silence)
+  /^to\s+run\s+my\s+game/i,
+  /^i\s+immediately\s+panic/i,
+  /^you\s*$/i,  // Just "you" with nothing else
+
+  // Podcast/broadcast filler
+  /^(okay|alright|so|um|uh)\s*\.?\s*$/i,
+  /^(yeah|yes|no|nope)\s*\.?\s*$/i,
 ];
+
+/**
+ * Check for excessive sentence-level repetition.
+ * Catches patterns like "I immediately panic. I immediately panic."
+ */
+function hasSentenceRepetition(text: string): boolean {
+  const sentences = text.split(/[.!?]+/).map(s => s.trim().toLowerCase()).filter(s => s.length > 3);
+
+  if (sentences.length < 2) return false;
+
+  // Check for consecutive identical sentences
+  for (let i = 1; i < sentences.length; i++) {
+    if (sentences[i] === sentences[i - 1]) {
+      return true;
+    }
+  }
+
+  // Check for high ratio of duplicate sentences
+  const uniqueSentences = new Set(sentences);
+  if (sentences.length > 2 && uniqueSentences.size < sentences.length * 0.5) {
+    return true;
+  }
+
+  return false;
+}
 
 /**
  * Minimum confidence threshold below which short segments are suspicious.
@@ -140,8 +174,11 @@ export function isHallucination(segment: AlignedSegment): boolean {
   // Check for generic filler patterns
   if (isGenericFiller(trimmed)) return true;
 
-  // Check for repetitive phrases
+  // Check for repetitive phrases (word-level)
   if (isRepetitivePhrase(trimmed)) return true;
+
+  // Check for sentence-level repetition
+  if (hasSentenceRepetition(trimmed)) return true;
 
   // Check for suspiciously short low-confidence segments
   if (isSuspiciouslyShort(trimmed, confidence)) return true;

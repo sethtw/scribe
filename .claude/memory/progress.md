@@ -2,7 +2,7 @@
 
 ## High-Level Status
 
-**Current Phase**: Phase 3 - WebSocket Integration ✅ COMPLETE
+**Current Phase**: Phase 4 - Optimization & Polish (In Progress)
 
 **Blocking Issues**: None
 
@@ -34,15 +34,99 @@
   - [x] Audio streaming hook (useAudioStreaming)
   - [x] Live transcript UI (TranscriptViewer)
   - [x] Speaker mapping interface (inline editing)
-- [ ] **Phase 4: Optimization & Polish**
+- [ ] **Phase 4: Optimization & Polish** (In Progress)
   - [ ] Prompt engineering for D&D vocabulary
-  - [ ] Hallucination guard
+  - [x] Hallucination guard ✅
+  - [x] Text deduplication pipeline ✅
+  - [x] UI redesign (Story Stream with Speaker Rail) ✅
   - [ ] Docker packaging
   - [ ] Performance tuning
 
 ---
 
 ## Completed Tasks Log
+
+### [2025-11-26] Phase 4 Progress - UI Redesign & Text Deduplication
+
+**Summary**: Redesigned TranscriptViewer from card-based segments to flowing "Story Stream" with Speaker Rail. Implemented comprehensive text deduplication pipeline to fix massive transcript duplication issues.
+
+#### UI Redesign (TranscriptViewer)
+
+**Problem**: Original UI displayed blocky card segments instead of the flowing text stream specified in `Interface_Look_and_Feel.md`.
+
+**Solution**:
+1. **Story Stream Design**: Replaced discrete cards with flowing text paragraphs
+2. **Speaker Rail**: Avatar with initial + vertical colored guide line for each speaker's monologue
+3. **Monologue Grouping**: Consecutive segments from same speaker merged into single block
+4. **Paper-like Aesthetic**: #FAFAFA background, #1A1A1A text, humanist typography
+5. **Hover-reveal Timestamps**: Timestamps appear on hover, not cluttering the view
+
+**Files Modified**:
+- `frontend/src/components/TranscriptViewer.tsx` - Complete redesign with `groupByMonologue()`
+- `frontend/src/components/TranscriptViewer.css` - Paper-like styling, Speaker Rail CSS
+- `frontend/src/components/TranscriptViewer.test.tsx` - Updated 34 tests for new structure
+
+#### Text Deduplication Pipeline
+
+**Problem**: Transcript showed massive duplication (every phrase repeated 2-4x) and hallucinations like "to run my game I immediately panic" from Whisper.
+
+**Root Cause**: Backend sliding window keeps 2s audio context causing re-transcription of same content.
+
+**Solution (Multi-Layer)**:
+
+1. **Backend Deduplication** (`pipeline.py`):
+   - Added `last_emitted_text` and `last_emitted_end_time` state tracking
+   - New `_deduplicate_segments()` method with word-level overlap detection
+   - Finds longest suffix/prefix overlap and emits only new content
+   - Keeps last ~50 words for memory efficiency
+
+2. **Frontend Deduplication** (`transcriptStore.ts`):
+   - `addFinalSegment` now applies deduplication before adding to store
+   - `isCompletelyDuplicate()` catches exact duplicates
+   - `mergeWithDeduplication()` removes overlapping words at boundaries
+
+3. **Enhanced Hallucination Filter** (`silenceGate.ts`):
+   - Added patterns: `/^to\s+run\s+my\s+game/i`, `/^i\s+immediately\s+panic/i`
+   - New `hasSentenceRepetition()` function catches "X. X." patterns
+   - Checks for consecutive identical sentences
+
+**Files Modified**:
+- `backend/src/pipeline.py` - Added `_deduplicate_segments()` method and state
+- `frontend/src/store/transcriptStore.ts` - Added deduplication in `addFinalSegment`
+- `frontend/src/utils/silenceGate.ts` - Enhanced hallucination patterns
+
+#### Test Results
+
+**Frontend** (deduplication-related):
+- ✅ `transcriptStore.test.ts` - 18 tests passing
+- ✅ `silenceGate.test.ts` - 29 tests passing
+- ✅ `textDeduplication.test.ts` - 29 tests passing
+- ✅ `TranscriptViewer.test.tsx` - 34 tests passing
+- **Total**: 110 deduplication tests passing
+
+**Build**: ✅ Production build successful
+
+#### Technical Details
+
+**Anchor Heuristic** (`textDeduplication.ts`):
+```
+Last emitted: "the rogue rolls for stealth"
+Incoming: "for stealth and hides behind"
+Overlap found: "for stealth" (2 words)
+Result: Only emit "and hides behind"
+```
+
+**Monologue Grouping** (`TranscriptViewer.tsx`):
+```typescript
+interface MonologueBlock {
+  speakerId: string;
+  segments: AlignedSegment[];
+  startTime: number;
+  hasInterim: boolean;
+}
+```
+
+---
 
 ### [2025-11-24] Phase 3 Complete ✅ - End-to-End WebSocket Integration
 

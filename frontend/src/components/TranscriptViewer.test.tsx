@@ -1,5 +1,7 @@
 /**
  * TranscriptViewer Component Tests
+ *
+ * Tests for the "Story Stream" design with Speaker Rail
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -27,13 +29,13 @@ describe('TranscriptViewer', () => {
     it('should display placeholder message when no segments', () => {
       render(<TranscriptViewer />);
       expect(
-        screen.getByText(/transcripts will appear here/i)
+        screen.getByText(/transcript will appear here/i)
       ).toBeInTheDocument();
     });
 
-    it('should show informative message', () => {
+    it('should show informative message about recording', () => {
       render(<TranscriptViewer />);
-      expect(screen.getByText(/live sessions/i)).toBeInTheDocument();
+      expect(screen.getByText(/start recording/i)).toBeInTheDocument();
     });
 
     it('should have correct container styling class', () => {
@@ -99,7 +101,7 @@ describe('TranscriptViewer', () => {
       expect(screen.getByText('The rogue rolls for stealth')).toBeInTheDocument();
     });
 
-    it('should display multiple segments', () => {
+    it('should display multiple segments from different speakers as separate monologue blocks', () => {
       act(() => {
         useTranscriptStore.setState({
           confirmedSegments: [
@@ -132,7 +134,45 @@ describe('TranscriptViewer', () => {
 
       expect(screen.getByText('First segment')).toBeInTheDocument();
       expect(screen.getByText('Second segment')).toBeInTheDocument();
+      // Two different speakers = two monologue blocks
       expect(screen.getAllByTestId('transcript-segment')).toHaveLength(2);
+    });
+
+    it('should group consecutive segments from same speaker into one block', () => {
+      act(() => {
+        useTranscriptStore.setState({
+          confirmedSegments: [
+            {
+              start: 0.0,
+              end: 2.5,
+              text: 'First sentence.',
+              speaker_id: 'speaker_0',
+              confidence: 0.95,
+              is_overlap: false,
+              is_final: true,
+            },
+            {
+              start: 2.5,
+              end: 5.0,
+              text: 'Second sentence.',
+              speaker_id: 'speaker_0',
+              confidence: 0.92,
+              is_overlap: false,
+              is_final: true,
+            },
+          ],
+          interimSegment: null,
+          speakerMap: {},
+          isConnected: true,
+        });
+      });
+
+      render(<TranscriptViewer />);
+
+      // Same speaker = one monologue block
+      expect(screen.getAllByTestId('transcript-segment')).toHaveLength(1);
+      expect(screen.getByText('First sentence.')).toBeInTheDocument();
+      expect(screen.getByText('Second sentence.')).toBeInTheDocument();
     });
 
     it('should hide placeholder when segments exist', () => {
@@ -158,7 +198,7 @@ describe('TranscriptViewer', () => {
       render(<TranscriptViewer />);
 
       expect(
-        screen.queryByText(/transcripts will appear here/i)
+        screen.queryByTestId('transcript-placeholder')
       ).not.toBeInTheDocument();
     });
 
@@ -240,7 +280,7 @@ describe('TranscriptViewer', () => {
       expect(screen.getByText('Dungeon Master')).toBeInTheDocument();
     });
 
-    it('should make speaker name clickable', () => {
+    it('should have speaker avatar that is clickable', () => {
       act(() => {
         useTranscriptStore.setState({
           confirmedSegments: [
@@ -264,12 +304,12 @@ describe('TranscriptViewer', () => {
 
       const speakerButton = screen.getByTestId('speaker-name');
       expect(speakerButton.tagName).toBe('BUTTON');
-      expect(speakerButton).toHaveAttribute('title', 'Click to rename speaker');
+      expect(speakerButton).toHaveAttribute('title', expect.stringContaining('rename'));
     });
   });
 
   describe('Speaker Renaming', () => {
-    it('should show input when speaker name clicked', () => {
+    it('should show input when speaker avatar clicked', () => {
       act(() => {
         useTranscriptStore.setState({
           confirmedSegments: [
@@ -422,14 +462,14 @@ describe('TranscriptViewer', () => {
   });
 
   describe('Connection Status', () => {
-    it('should show disconnected status by default', () => {
+    it('should show offline status by default', () => {
       render(<TranscriptViewer />);
 
       const status = screen.getByTestId('connection-status');
-      expect(status).toHaveTextContent('Disconnected');
+      expect(status).toHaveTextContent('Offline');
     });
 
-    it('should show connected status when connected', () => {
+    it('should show live status when connected', () => {
       act(() => {
         useTranscriptStore.setState({
           confirmedSegments: [],
@@ -442,60 +482,7 @@ describe('TranscriptViewer', () => {
       render(<TranscriptViewer />);
 
       const status = screen.getByTestId('connection-status');
-      expect(status).toHaveTextContent('Connected');
-    });
-  });
-
-  describe('Confidence Warnings', () => {
-    it('should show warning for low confidence segments', () => {
-      act(() => {
-        useTranscriptStore.setState({
-          confirmedSegments: [
-            {
-              start: 0.0,
-              end: 2.5,
-              text: 'Uncertain text',
-              speaker_id: 'speaker_0',
-              confidence: 0.6,
-              is_overlap: false,
-              is_final: true,
-            },
-          ],
-          interimSegment: null,
-          speakerMap: {},
-          isConnected: true,
-        });
-      });
-
-      render(<TranscriptViewer />);
-
-      expect(screen.getByTestId('confidence-warning')).toBeInTheDocument();
-      expect(screen.getByText(/Low confidence \(60%\)/i)).toBeInTheDocument();
-    });
-
-    it('should not show warning for high confidence segments', () => {
-      act(() => {
-        useTranscriptStore.setState({
-          confirmedSegments: [
-            {
-              start: 0.0,
-              end: 2.5,
-              text: 'Confident text',
-              speaker_id: 'speaker_0',
-              confidence: 0.95,
-              is_overlap: false,
-              is_final: true,
-            },
-          ],
-          interimSegment: null,
-          speakerMap: {},
-          isConnected: true,
-        });
-      });
-
-      render(<TranscriptViewer />);
-
-      expect(screen.queryByTestId('confidence-warning')).not.toBeInTheDocument();
+      expect(status).toHaveTextContent('Live');
     });
   });
 
@@ -506,10 +493,10 @@ describe('TranscriptViewer', () => {
       expect(heading).toBeInTheDocument();
     });
 
-    it('should have descriptive content', () => {
+    it('should have descriptive content in placeholder', () => {
       render(<TranscriptViewer />);
       expect(screen.getByTestId('transcript-placeholder')).toHaveTextContent(
-        /live sessions/i
+        /speaker identification/i
       );
     });
   });
@@ -565,7 +552,6 @@ describe('TranscriptViewer', () => {
       const content = screen.getByTestId('transcript-content');
 
       // Simulate scroll event (user scrolled up)
-      // Note: We need to mock scrollTop and scrollHeight for this to work
       Object.defineProperty(content, 'scrollTop', { value: 0, writable: true });
       Object.defineProperty(content, 'scrollHeight', { value: 500, writable: true });
       Object.defineProperty(content, 'clientHeight', { value: 200, writable: true });
@@ -617,88 +603,8 @@ describe('TranscriptViewer', () => {
     });
   });
 
-  describe('Confidence Coloring', () => {
-    it('should apply high-confidence class for confidence >= 0.9', () => {
-      act(() => {
-        useTranscriptStore.setState({
-          confirmedSegments: [
-            {
-              start: 0.0,
-              end: 2.5,
-              text: 'High confidence text',
-              speaker_id: 'speaker_0',
-              confidence: 0.95,
-              is_overlap: false,
-              is_final: true,
-            },
-          ],
-          interimSegment: null,
-          speakerMap: {},
-          isConnected: true,
-        });
-      });
-
-      render(<TranscriptViewer />);
-
-      const segment = screen.getByTestId('transcript-segment');
-      expect(segment).toHaveAttribute('data-confidence', 'high');
-    });
-
-    it('should apply medium-confidence class for confidence 0.7-0.9', () => {
-      act(() => {
-        useTranscriptStore.setState({
-          confirmedSegments: [
-            {
-              start: 0.0,
-              end: 2.5,
-              text: 'Medium confidence text',
-              speaker_id: 'speaker_0',
-              confidence: 0.82,
-              is_overlap: false,
-              is_final: true,
-            },
-          ],
-          interimSegment: null,
-          speakerMap: {},
-          isConnected: true,
-        });
-      });
-
-      render(<TranscriptViewer />);
-
-      const segment = screen.getByTestId('transcript-segment');
-      expect(segment).toHaveAttribute('data-confidence', 'medium');
-    });
-
-    it('should apply low-confidence class for confidence < 0.7', () => {
-      act(() => {
-        useTranscriptStore.setState({
-          confirmedSegments: [
-            {
-              start: 0.0,
-              end: 2.5,
-              text: 'Low confidence text',
-              speaker_id: 'speaker_0',
-              confidence: 0.55,
-              is_overlap: false,
-              is_final: true,
-            },
-          ],
-          interimSegment: null,
-          speakerMap: {},
-          isConnected: true,
-        });
-      });
-
-      render(<TranscriptViewer />);
-
-      const segment = screen.getByTestId('transcript-segment');
-      expect(segment).toHaveAttribute('data-confidence', 'low');
-    });
-  });
-
-  describe('Visual Distinction', () => {
-    it('should render final segments with final class', () => {
+  describe('Visual Distinction - Monologue Blocks', () => {
+    it('should render monologue block for final segments', () => {
       act(() => {
         useTranscriptStore.setState({
           confirmedSegments: [
@@ -721,11 +627,11 @@ describe('TranscriptViewer', () => {
       render(<TranscriptViewer />);
 
       const segment = screen.getByTestId('transcript-segment');
-      expect(segment).toHaveClass('final');
-      expect(segment).not.toHaveClass('interim');
+      expect(segment).toHaveClass('monologue-block');
+      expect(segment).not.toHaveClass('has-interim');
     });
 
-    it('should render interim segments with interim class', () => {
+    it('should add has-interim class when block contains interim segment', () => {
       act(() => {
         useTranscriptStore.setState({
           confirmedSegments: [],
@@ -746,18 +652,28 @@ describe('TranscriptViewer', () => {
       render(<TranscriptViewer />);
 
       const segment = screen.getByTestId('transcript-segment');
-      expect(segment).toHaveClass('interim');
-      expect(segment).not.toHaveClass('final');
+      expect(segment).toHaveClass('monologue-block');
+      expect(segment).toHaveClass('has-interim');
     });
 
-    it('should set data-interim attribute correctly', () => {
+    it('should render text spans with correct styling classes', () => {
       act(() => {
         useTranscriptStore.setState({
-          confirmedSegments: [],
+          confirmedSegments: [
+            {
+              start: 0.0,
+              end: 2.5,
+              text: 'Final text',
+              speaker_id: 'speaker_0',
+              confidence: 0.95,
+              is_overlap: false,
+              is_final: true,
+            },
+          ],
           interimSegment: {
-            start: 0.0,
-            end: 2.5,
-            text: 'Interim segment...',
+            start: 2.5,
+            end: 5.0,
+            text: 'Interim text...',
             speaker_id: 'speaker_0',
             confidence: 0.75,
             is_overlap: false,
@@ -770,8 +686,69 @@ describe('TranscriptViewer', () => {
 
       render(<TranscriptViewer />);
 
-      const segment = screen.getByTestId('transcript-segment');
-      expect(segment).toHaveAttribute('data-interim', 'true');
+      // Both in same block (same speaker)
+      expect(screen.getAllByTestId('transcript-segment')).toHaveLength(1);
+      expect(screen.getByText('Final text')).toBeInTheDocument();
+      // Interim text has typewriter effect - check for cursor instead
+      const textStream = screen.getByTestId('segment-text');
+      expect(textStream.querySelector('.text-span.interim')).toBeInTheDocument();
+      expect(textStream.querySelector('.typing-cursor')).toBeInTheDocument();
+    });
+  });
+
+  describe('Speaker Rail', () => {
+    it('should display speaker avatar with initial', () => {
+      act(() => {
+        useTranscriptStore.setState({
+          confirmedSegments: [
+            {
+              start: 0.0,
+              end: 2.5,
+              text: 'Test',
+              speaker_id: 'speaker_0',
+              confidence: 0.95,
+              is_overlap: false,
+              is_final: true,
+            },
+          ],
+          interimSegment: null,
+          speakerMap: { speaker_0: 'Alice' },
+          isConnected: true,
+        });
+      });
+
+      render(<TranscriptViewer />);
+
+      // Should show 'A' for Alice
+      const avatar = screen.getByTestId('speaker-name');
+      expect(avatar).toHaveTextContent('A');
+    });
+
+    it('should display number for unmapped speaker IDs', () => {
+      act(() => {
+        useTranscriptStore.setState({
+          confirmedSegments: [
+            {
+              start: 0.0,
+              end: 2.5,
+              text: 'Test',
+              speaker_id: 'speaker_2',
+              confidence: 0.95,
+              is_overlap: false,
+              is_final: true,
+            },
+          ],
+          interimSegment: null,
+          speakerMap: {},
+          isConnected: true,
+        });
+      });
+
+      render(<TranscriptViewer />);
+
+      // Should show '2' for speaker_2
+      const avatar = screen.getByTestId('speaker-name');
+      expect(avatar).toHaveTextContent('2');
     });
   });
 });

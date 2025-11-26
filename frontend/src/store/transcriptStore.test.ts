@@ -56,8 +56,8 @@ describe('transcriptStore', () => {
     });
 
     it('does not affect interimSegment', () => {
-      const interim = createSegment({ text: 'Interim', is_final: false });
-      const final = createSegment({ text: 'Final', is_final: true });
+      const interim = createSegment({ text: 'Interim', start: 1, end: 2, is_final: false });
+      const final = createSegment({ text: 'Final', start: 0, end: 1, is_final: true });
 
       useTranscriptStore.getState().setInterimSegment(interim);
       useTranscriptStore.getState().addFinalSegment(final);
@@ -100,8 +100,8 @@ describe('transcriptStore', () => {
     });
 
     it('does not affect confirmedSegments', () => {
-      const final = createSegment({ text: 'Final', is_final: true });
-      const interim = createSegment({ text: 'Interim', is_final: false });
+      const final = createSegment({ text: 'Final', start: 0, end: 1, is_final: true });
+      const interim = createSegment({ text: 'Interim', start: 1, end: 2, is_final: false });
 
       useTranscriptStore.getState().addFinalSegment(final);
       useTranscriptStore.getState().setInterimSegment(interim);

@@ -87,13 +87,21 @@ class ConnectionManager:
         """Initialize connection manager with empty connection list."""
         self.active_connections: list[WebSocket] = []
 
-    async def connect(self, websocket: WebSocket) -> None:
+    async def connect(self, websocket: WebSocket, reset_pipeline: bool = False) -> None:
         """
         Accept and track a new WebSocket connection.
 
         Args:
             websocket: FastAPI WebSocket instance
+            reset_pipeline: Whether to reset the pipeline state (for new sessions)
         """
+        # Reset pipeline when first client connects (new session)
+        if len(self.active_connections) == 0 and reset_pipeline:
+            global pipeline
+            if pipeline:
+                logger.info("First client connecting - resetting pipeline for fresh session")
+                pipeline.reset()
+
         await websocket.accept()
         self.active_connections.append(websocket)
         logger.info(f"Client connected. Active connections: {len(self.active_connections)}")
@@ -175,10 +183,12 @@ async def handle_control_message(control_data: dict[str, Any]) -> None:
 
     logger.info(f"Control message: {action} with params {params}")
 
-    # TODO: Implement control message handling
-    # For now, just log the action
+    global pipeline
+
     if action == "start_recording":
-        logger.info("Starting recording session")
+        logger.info("Starting recording session - resetting pipeline state")
+        if pipeline:
+            pipeline.reset()
     elif action == "stop_recording":
         logger.info("Stopping recording session")
     else:
@@ -238,12 +248,13 @@ async def audio_processor_task() -> None:
                         start_time=segment.start,
                         end_time=segment.end,
                         confidence=segment.confidence,
-                        is_final=True,  # All pipeline segments are finalized
+                        is_final=segment.is_final,  # Pass through from pipeline
                     )
 
                     await manager.broadcast(transcript_msg.to_dict())
+                    status = "final" if segment.is_final else "interim"
                     logger.info(
-                        f"Broadcasted transcript: [{segment.speaker_id}] {segment.text[:50]}..."
+                        f"Broadcasted [{status}]: [{segment.speaker_id}] {segment.text[:50]}..."
                     )
 
             except Exception as e:
@@ -276,7 +287,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     Args:
         websocket: FastAPI WebSocket instance
     """
-    await manager.connect(websocket)
+    await manager.connect(websocket, reset_pipeline=True)
 
     try:
         # Send connection confirmation
