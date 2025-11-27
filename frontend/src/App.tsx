@@ -19,7 +19,7 @@ import type { PipelineConfig } from './types/pipelineConfig';
 import './App.css';
 
 function App() {
-  const { audioLevels, gainSettings, recordingState } = useAudioStore();
+  const { audioLevels, gainSettings } = useAudioStore();
   const isConnected = useTranscriptStore((state) => state.isConnected);
   const { setGain } = useAudioCapture();
 

@@ -40,11 +40,174 @@
   - [x] Text deduplication pipeline ✅
   - [x] UI redesign (Story Stream with Speaker Rail) ✅
   - [x] Docker packaging ✅
+  - [x] Pipeline Settings UI ✅
+  - [x] Threshold Analysis Tool ✅
   - [ ] Performance tuning
 
 ---
 
 ## Completed Tasks Log
+
+### [2025-11-27] Phase 4 Progress - Phased Configuration Testing Complete ✅
+
+**Summary**: Tested hybrid/phased configuration approach where one config handles initial audio (first N seconds) and hands off to a different config for quality optimization. Result: **0% improvement** over single optimal config.
+
+#### Test Methodology
+
+**Phased Approach Tested**:
+- Phase 1 configs (3): `fast_start`, `ultra_fast`, `balanced_start` - optimized for fast initial response
+- Phase 2 configs (4): `quality_mode`, `high_quality`, `max_accuracy`, `long_context` - optimized for accuracy
+- Switch times tested: 3.0s, 4.0s, 5.0s, 6.0s, 7.0s
+- Total configurations: 17 (12 combinations at 5s + 4 different switch times + baseline)
+
+**Implementation Added** (`backend/tests/test_threshold_analysis.py`):
+- `PHASE1_CONFIGS` dictionary with fast-response configs
+- `PHASE2_CONFIGS` dictionary with quality-focused configs
+- `run_phased_configuration()` method for mid-stream config switching
+- `test_phased_configurations()` test function
+
+#### Key Results
+
+| Configuration | Words | Confidence | Notes |
+|--------------|-------|------------|-------|
+| baseline_quality_responsive | **65** | **0.806** | Best single config |
+| phased_fast_start → quality_mode (5s) | 65 | 0.806 | Matches baseline |
+| phased_fast_start → long_context (5s) | 65 | 0.806 | Matches baseline |
+| phased_fast_start → high_quality (5s) | 39 | 0.842 | Lost 26 words |
+| phased_fast_start → max_accuracy (5s) | 49 | 0.860 | Lost 16 words |
+| phased_fast → quality (6s) | 53 | 0.827 | Lost 12 words |
+| phased_fast → quality (7s) | 53 | 0.827 | Lost 12 words |
+
+#### Conclusions
+
+1. **0% improvement from phased approach** - Best phased configs exactly match single-config baseline
+2. **`max_segment_duration=8.0` remains critical** - Configs with higher values lost content despite better confidence
+3. **Switch timing matters** - Switching at 6s or 7s caused word loss due to mid-segment disruption
+4. **Higher confidence ≠ better** - `max_accuracy` achieved 0.860 confidence but lost 25% of words
+
+#### Recommendation
+
+Use `quality_responsive` as the default preset:
+```python
+PipelineConfig(
+    interim_interval=1.0,
+    max_interim_duration=4.0,
+    min_silence_to_segment=0.4,
+    max_segment_duration=8.0,   # Critical threshold
+    inactivity_timeout=2.0,
+    min_speech_duration=0.5,
+)
+```
+
+The phased configuration approach adds complexity without measurable benefit for this audio sample.
+
+#### Files Modified
+
+- `backend/tests/test_threshold_analysis.py` - Added phased config support (~150 lines)
+
+#### Output Files
+
+Results saved to `backend/tests/analysis_results/threshold_analysis_20251127_034714.json`
+
+---
+
+### [2025-11-27] Phase 4 Progress - Threshold Analysis Tool Complete ✅
+
+**Summary**: Created a self-contained Python test script that executes multiple transcription tests using a sample audio file, varying pipeline thresholds to analyze their effects on interim processing and final transcript generation.
+
+#### Features Implemented
+
+**Test Script** (`backend/tests/test_threshold_analysis.py`):
+1. **7 Configuration Presets**:
+   - **default**: Baseline configuration with default values
+   - **low_latency**: Minimize time to first interim (0.5s interval, 0.1s silence)
+   - **high_stability**: Prioritize accurate finals (2.5s interval, 10s max segment)
+   - **aggressive_vad**: Higher threshold (0.7), fewer false positives
+   - **lenient_vad**: Lower threshold (0.3), capture soft speech
+   - **short_segments**: More frequent finalization (3s max, 0.2s silence)
+   - **long_segments**: Fewer, longer segments (15s max, 0.8s silence)
+
+2. **Metrics Collection**:
+   - Per-interim: session time, audio duration, word count, confidence, repetition detection
+   - Per-final: timing, speaker ID, confidence, word count, text
+   - Aggregate: total interims/finals, time to first interim, avg interval, hallucination count
+
+3. **Audio Streaming Simulation**:
+   - Loads MP3 at 16kHz mono using librosa
+   - Chunks audio into 500ms pieces (configurable)
+   - Simulates real-time streaming to pipeline
+
+4. **Results Reporting**:
+   - Console output with detailed logs
+   - Markdown report with comparison table
+   - JSON export for programmatic analysis
+   - Recommendations section with best config per use case
+
+5. **Docker Integration**:
+   - Audio file mounted via volume: `frontend/public/sample_speech.mp3` → `/app/test_audio/`
+   - Multi-location path finding for flexibility
+   - Works both locally and in Docker
+
+#### Test Results (Sample Audio: 16.69s)
+
+| Config | Interims | Finals | Words | Avg Duration | Avg Confidence | Time to 1st Interim |
+|--------|----------|--------|-------|--------------|----------------|---------------------|
+| default | 11 | 6 | 61 | 2.38s | 0.768 | 1.50s |
+| low_latency | 27 | 6 | 61 | 2.38s | 0.768 | 1.00s |
+| high_stability | 5 | 2 | 39 | 4.99s | 0.842 | 2.50s |
+| aggressive_vad | 11 | 6 | 61 | 2.38s | 0.768 | 1.50s |
+| lenient_vad | 11 | 6 | 61 | 2.38s | 0.768 | 1.50s |
+| short_segments | 6 | 5 | 60 | 2.86s | 0.701 | 1.50s |
+| long_segments | 10 | 4 | 61 | 3.75s | 0.779 | 1.50s |
+
+#### Key Insights
+
+1. **low_latency** provides fastest interim response (1.0s vs 1.5s default) but 2.5x more interims
+2. **high_stability** has highest confidence (0.842) but misses ~35% of words due to longer segments
+3. **VAD threshold** (0.3-0.7) had minimal impact on this clean audio sample
+4. **short_segments** produces slightly lower confidence (0.701) due to less context
+5. **Zero hallucinations** detected across all configurations with this audio sample
+
+#### Non-Customizable Factors Documented
+
+| Factor | Value | Location | Impact |
+|--------|-------|----------|--------|
+| Context samples retained | 200ms | pipeline.py:514 | Affects continuity between segments |
+| Minimum interim audio | 0.5s | pipeline.py:662 | Minimum meaningful interim |
+| VAD check minimum | 8000 samples (0.5s) | pipeline.py:336 | Must have enough audio for VAD |
+| Speech duration for interim | ≥ 1.0s | pipeline.py:375 | Won't send interim for very short speech |
+
+#### Files Created/Modified
+
+**Created**:
+- `backend/tests/test_threshold_analysis.py` - ~800 lines, fully self-contained
+
+**Modified**:
+- `docker-compose.yml` - Added sample audio volume mount for Docker testing
+- `.claude/memory/progress.md` - This entry
+
+#### Usage
+
+```bash
+# Run via pytest (in Docker)
+make test-backend
+# Or specifically:
+docker-compose exec backend pytest tests/test_threshold_analysis.py -v -s
+
+# Run directly with custom audio
+docker-compose exec backend python tests/test_threshold_analysis.py --audio /path/to/audio.mp3
+
+# Run single configuration
+docker-compose exec backend python tests/test_threshold_analysis.py --config low_latency
+```
+
+#### Output Files
+
+Results saved to `backend/tests/analysis_results/`:
+- `threshold_analysis_YYYYMMDD_HHMMSS.json` - Machine-readable results
+- `threshold_analysis_YYYYMMDD_HHMMSS.md` - Human-readable report
+
+---
 
 ### [2025-11-26] Phase 4 Progress - Pipeline Settings UI Complete ✅
 

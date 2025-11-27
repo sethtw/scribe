@@ -162,6 +162,22 @@ export class TranscriptionWebSocket {
   }
 
   /**
+   * Check if WebSocket is connecting (CONNECTING state).
+   * Used to prevent duplicate connection attempts during React StrictMode.
+   */
+  isConnecting(): boolean {
+    return this.ws !== null && this.ws.readyState === WebSocket.CONNECTING;
+  }
+
+  /**
+   * Check if WebSocket is active (either connected or connecting).
+   * Used to prevent duplicate connection attempts.
+   */
+  isActive(): boolean {
+    return this.isConnected() || this.isConnecting();
+  }
+
+  /**
    * Send audio chunk to server.
    *
    * Audio is base64-encoded and sent as AudioChunk message.

@@ -14,6 +14,8 @@ services:
     volumes:
       # Source code hot reloading (bind mount)
       - ./backend:/app
+      # Mount sample audio for threshold analysis tests
+      - ./frontend/public/sample_speech.mp3:/app/test_audio/sample_speech.mp3:ro
       # Named volumes for dependencies (avoid permission issues)
       - backend-cache:/app/.cache
     ports:

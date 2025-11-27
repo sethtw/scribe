@@ -42,7 +42,9 @@
       "Bash(docker-compose restart:*)",
       "Bash(docker-compose up:*)",
       "Bash(make test-frontend:*)",
-      "Bash(make test-backend:*)"
+      "Bash(make test-backend:*)",
+      "Bash(dir:*)",
+      "Bash(docker-compose down:*)"
     ],
     "deny": [],
     "ask": []

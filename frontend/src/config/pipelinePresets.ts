@@ -21,6 +21,19 @@ export interface PipelinePreset {
  */
 export const PIPELINE_PRESETS: PipelinePreset[] = [
   {
+    id: 'quality-responsive',
+    name: 'Quality Responsive',
+    description: 'Optimal balance of quality and responsiveness (recommended)',
+    config: {
+      interim_interval: 1.0,
+      max_interim_duration: 4.0,
+      min_silence_to_segment: 0.4,
+      max_segment_duration: 8.0,
+      inactivity_timeout: 2.0,
+      min_speech_duration: 0.5,
+    },
+  },
+  {
     id: 'default',
     name: 'Balanced',
     description: 'Default settings for typical D&D sessions',
@@ -126,4 +139,4 @@ export function applyPreset(presetId: string): Required<PipelineConfig> {
 /**
  * Get default preset ID
  */
-export const DEFAULT_PRESET_ID = 'default';
+export const DEFAULT_PRESET_ID = 'quality-responsive';

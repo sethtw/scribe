@@ -77,8 +77,9 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     }
 
     // Reuse existing connection if available (handles React StrictMode double-mount)
-    if (activeConnection && activeConnection.isConnected()) {
-      console.log('Reusing existing WebSocket connection');
+    // Check isActive() which includes CONNECTING state to prevent duplicate connections
+    if (activeConnection && activeConnection.isActive()) {
+      console.log('Reusing existing WebSocket connection (active or connecting)');
       wsRef.current = activeConnection;
       connectionRefCount++;
       return () => {

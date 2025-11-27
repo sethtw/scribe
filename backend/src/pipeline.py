@@ -396,15 +396,31 @@ class InferencePipeline:
                     self.speech_start_sample = self.session_sample_count
                     self.last_interim_time = self.session_time_seconds
 
-            # Inactivity timeout: flush pending audio after 3s of no speech
+            # Inactivity timeout: flush pending audio after N seconds of no speech
+            # BUT only if there's actually speech in the pending buffer (avoid hallucinations)
             if not self.in_speech and self.last_speech_time > 0:
                 time_since_speech = self.session_time_seconds - self.last_speech_time
                 pending_samples = self.session_sample_count - self.last_transcribed_sample
                 pending_duration = pending_samples / 16000
 
                 if time_since_speech >= self.inactivity_timeout and pending_duration >= self.min_speech_duration:
-                    logger.info(f"Inactivity timeout: {time_since_speech:.1f}s since speech, flushing {pending_duration:.2f}s")
-                    segments_to_return = self._transcribe_speech_segment(initial_prompt)
+                    # CRITICAL: Verify there's actual speech in pending audio before transcribing
+                    # This prevents hallucinations when silence accumulates in the buffer
+                    start_idx = max(0, self.last_transcribed_sample - self.buffer_start_sample)
+                    end_idx = len(self.audio_buffer)
+
+                    if start_idx < end_idx:
+                        pending_audio = self.audio_buffer[start_idx:end_idx]
+                        has_speech = not self.vad.is_silence(pending_audio, min_speech_duration_ms=100)
+
+                        if has_speech:
+                            logger.info(f"Inactivity timeout: {time_since_speech:.1f}s since speech, flushing {pending_duration:.2f}s (speech detected)")
+                            segments_to_return = self._transcribe_speech_segment(initial_prompt)
+                        else:
+                            logger.debug(f"Inactivity timeout: skipping transcription (no speech in {pending_duration:.2f}s of pending audio)")
+                            # Update tracking to skip this silence
+                            self.last_transcribed_sample = self.buffer_start_sample + end_idx
+
                     self.last_speech_time = 0.0  # Reset to avoid repeated flush
 
         return segments_to_return

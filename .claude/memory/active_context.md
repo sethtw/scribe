@@ -1,350 +1,280 @@
-# Current Focus: Pipeline Settings Panel for Performance Tuning
+# Current Focus: Transcription Threshold Analysis Test Script
 
 ## Context
 
-**Goal**: Create a Settings panel in the frontend that allows manual control and adjustment of pipeline configuration values before and during recording. This enables users to fine-tune transcription performance parameters for their specific audio environment and use case.
+**Goal**: Create a self-contained Python test file that executes multiple transcription tests using the sample speech MP3 file, varying customizable pipeline thresholds to analyze their effects on interim processing and final transcript generation.
 
 **Why This Matters**:
-- Different recording environments require different VAD sensitivity
-- Users may prefer faster interim updates vs. more stable output
-- Multi-speaker sessions may need different silence thresholds than single-speaker
-- Performance tuning is iterative and requires real-time feedback
+- Understanding how different threshold combinations affect transcription quality and responsiveness
+- Identifying optimal configurations for different use cases (low latency vs accuracy)
+- Discovering non-obvious interactions between parameters
+- Establishing baseline metrics for future optimization
 
-**Parameters to Expose**:
+**Sample Audio**: `frontend/public/sample_speech.mp3`
 
-### VAD Configuration
-| Parameter | Default | Range | Description |
-|-----------|---------|-------|-------------|
-| `vad_threshold` | 0.5 | 0.0-1.0 | Speech detection confidence threshold (higher = stricter) |
-| `min_speech_duration_ms` | 250 | 50-1000 | Minimum speech duration to trigger processing |
-| `min_silence_duration_ms` | 200 | 50-500 | Silence duration to trigger buffer decode |
+**Analysis Focus**:
+1. **Interim Activity**: Frequency, timing, and content of interim updates
+2. **Final Transcript Quality**: Accuracy, completeness, hallucination detection
+3. **Transition Behavior**: How interim → final transitions behave under different configs
+4. **Non-customizable Factors**: Context retention (200ms), minimum interim duration (0.5s), VAD buffer requirements (8000 samples)
 
-### InferencePipeline Configuration
-| Parameter | Default | Range | Description |
-|-----------|---------|-------|-------------|
-| `min_silence_to_segment` | 0.3s | 0.1-2.0 | Silence duration to end speech segment |
-| `min_speech_duration` | 0.5s | 0.1-3.0 | Minimum speech length to transcribe |
-| `max_segment_duration` | 5.0s | 2.0-30.0 | Force transcription after N seconds |
-| `inactivity_timeout` | 3.0s | 1.0-10.0 | Flush pending audio after N seconds silence |
-| `interim_interval` | 1.5s | 0.5-5.0 | Interval between interim updates |
-| `max_interim_duration` | 3.0s | 1.0-10.0 | Cap interim transcription window |
+---
 
-### Additional Parameters (Optional)
-| Parameter | Default | Range | Description |
-|-----------|---------|-------|-------------|
-| `max_buffer_seconds` | 30 | 10-60 | Maximum audio buffer size |
-| `overlap_threshold` | 0.3 | 0.1-0.9 | Speaker overlap detection threshold |
+## Parameters Under Test
+
+### Customizable Parameters (via PipelineConfig)
+
+| Parameter | Default | Range | Impact on Interim/Final |
+|-----------|---------|-------|-------------------------|
+| `vad_threshold` | 0.5 | 0.0-1.0 | Higher = fewer false triggers, may miss soft speech |
+| `min_speech_duration_ms` | 250 | 50-1000 | Lower = faster response, more false starts |
+| `min_silence_duration_ms` | 200 | 50-500 | Lower = faster segment end detection |
+| `min_silence_to_segment` | 0.3 | 0.1-2.0 | **KEY**: Silence to finalize segment |
+| `min_speech_duration` | 0.5 | 0.1-3.0 | Minimum speech length for transcription |
+| `max_segment_duration` | 5.0 | 2.0-30.0 | **KEY**: Force transcription ceiling |
+| `interim_interval` | 1.5 | 0.5-5.0 | **KEY**: Controls interim update frequency |
+| `max_interim_duration` | 3.0 | 1.0-10.0 | **KEY**: Caps interim transcription window |
+| `inactivity_timeout` | 3.0 | 1.0-10.0 | Flush pending audio after silence |
+| `max_buffer_seconds` | 30 | 10-60 | Buffer overflow protection |
+
+### Non-Customizable Pipeline Factors
+
+| Factor | Value | Location | Impact |
+|--------|-------|----------|--------|
+| Context samples retained | 200ms | `pipeline.py:514` | Affects continuity between segments |
+| Minimum interim audio | 0.5s | `pipeline.py:662` | Minimum meaningful interim |
+| VAD check minimum | 8000 samples (0.5s) | `pipeline.py:336` | Must have enough audio for VAD |
+| Speech duration for interim | ≥ 1.0s | `pipeline.py:375` | Won't send interim for very short speech |
+| Timestamp clamping | Yes | `pipeline.py:497-501` | Prevents timestamp overflow |
+
+---
 
 ## Plan
 
-### Step 1: Define Backend Pipeline Configuration Types
-**Goal**: Create type-safe dataclass for pipeline configuration with validation
+### Step 1: Create Test File Structure
+**Goal**: Self-contained script with clear organization
 
-**Files to Create/Modify**:
-1. `backend/src/types.py` - Add `PipelineConfig` dataclass
-   - All configurable parameters with type hints
-   - Validation methods for value ranges
-   - `from_dict()` and `to_dict()` for serialization
-   - Default values matching current pipeline defaults
+**File**: `backend/tests/test_threshold_analysis.py`
 
-**Testing**:
-- [ ] Write unit tests for `PipelineConfig` validation
-- [ ] Test serialization round-trip
-- [ ] Test boundary value handling
-
----
-
-### Step 2: Add Configuration WebSocket Message Type
-**Goal**: Extend WebSocket protocol to handle configuration updates
-
-**Files to Modify**:
-1. `backend/src/websocket_types.py` - Add `ConfigurationMessage` dataclass
-   - `type: "configuration"`
-   - `config: dict[str, Any]` containing pipeline settings
-   - `apply_immediately: bool` flag for mid-session updates
-
-2. Update `parse_client_message()` to handle `configuration` type
-
-**Testing**:
-- [ ] Write unit tests for ConfigurationMessage serialization
-- [ ] Test parsing unknown config fields (forward compatibility)
+**Structure**:
+```python
+# Imports and setup
+# Test configurations (presets to test)
+# Audio loading utilities
+# Streaming simulation (chunk audio like real-time)
+# Metrics collection classes
+# Analysis runner
+# Results reporting
+# Main execution
+```
 
 ---
 
-### Step 3: Add Pipeline Configuration Method
-**Goal**: Enable runtime configuration of InferencePipeline
+### Step 2: Define Test Configurations
+**Goal**: Create meaningful configuration presets for comparison
 
-**Files to Modify**:
-1. `backend/src/pipeline.py` - Add `configure()` method
-   - Accept `PipelineConfig` dataclass
-   - Update VAD threshold if VAD is enabled
-   - Update all pipeline timing parameters
-   - Log configuration changes
-   - Validate values are in acceptable ranges
-
-2. `backend/src/vad.py` - Add `set_threshold()` method
-   - Allow runtime threshold adjustment without reinitializing model
-
-**Testing**:
-- [ ] Unit test `configure()` with valid config
-- [ ] Test config validation rejects out-of-range values
-- [ ] Test partial config (only some fields specified)
-
----
-
-### Step 4: Integrate Configuration into WebSocket Server
-**Goal**: Handle configuration messages from clients
-
-**Files to Modify**:
-1. `backend/src/websocket_server.py`
-   - Add `handle_configuration_message()` function
-   - Apply configuration to global `pipeline` instance
-   - Send acknowledgment status message to client
-   - Optional: Broadcast config to all clients for sync
-
-2. Update `websocket_endpoint()` to route configuration messages
-
-**Testing**:
-- [ ] Integration test: send config via WebSocket, verify pipeline updated
-- [ ] Test config sent before recording starts
-- [ ] Test config sent during active recording
+**Configurations to test**:
+1. **Default** - Baseline configuration
+2. **Low Latency** - Minimize time to first interim
+   - `interim_interval=0.5`, `min_silence_to_segment=0.1`, `max_interim_duration=1.0`
+3. **High Stability** - Prioritize accurate finals over interim speed
+   - `interim_interval=2.5`, `min_silence_to_segment=0.6`, `max_segment_duration=10.0`
+4. **Aggressive VAD** - Higher threshold, fewer false positives
+   - `vad_threshold=0.7`, `min_speech_duration_ms=350`
+5. **Lenient VAD** - Lower threshold, capture soft speech
+   - `vad_threshold=0.3`, `min_speech_duration_ms=150`
+6. **Short Segments** - More frequent finalization
+   - `max_segment_duration=3.0`, `min_silence_to_segment=0.2`
+7. **Long Segments** - Fewer, longer segments
+   - `max_segment_duration=15.0`, `min_silence_to_segment=0.8`
 
 ---
 
-### Step 5: Define Frontend Pipeline Config Types
-**Goal**: TypeScript types mirroring backend configuration
+### Step 3: Implement Audio Streaming Simulation
+**Goal**: Simulate real-time audio streaming from MP3 file
 
-**Files to Create**:
-1. `frontend/src/types/pipelineConfig.ts`
-   - `PipelineConfig` interface with all parameters
-   - `VADConfig` interface subset
-   - Default values exported as constants
-   - Validation utility functions
+**Approach**:
+- Load MP3 with librosa at 16kHz mono
+- Chunk into fixed-size pieces (e.g., 500ms chunks = 8000 samples)
+- Feed chunks to pipeline with realistic timing delays (optional)
+- Track exact sample positions for timestamp verification
 
-**Testing**:
-- [ ] Type tests (compile-time verification)
-
----
-
-### Step 6: Create Pipeline Settings Store
-**Goal**: Zustand store for settings state management
-
-**Files to Create**:
-1. `frontend/src/store/pipelineConfigStore.ts`
-   - State: current config, pending config, isApplied flag
-   - Actions: updateConfig, resetToDefaults, applyConfig
-   - Persist to localStorage for user preferences
-   - Track if config has been sent to backend
-
-**Testing**:
-- [ ] Unit tests for store actions
-- [ ] Test localStorage persistence
-- [ ] Test reset to defaults
+**Chunk sizes to test**:
+- 250ms (4000 samples) - Fast streaming
+- 500ms (8000 samples) - Default WebSocket behavior
+- 1000ms (16000 samples) - Slower, larger chunks
 
 ---
 
-### Step 7: Create Pipeline Settings Component
-**Goal**: UI component for adjusting pipeline parameters
+### Step 4: Implement Metrics Collection
+**Goal**: Capture detailed metrics for analysis
 
-**Files to Create**:
-1. `frontend/src/components/PipelineSettings.tsx`
-   - Collapsible/expandable settings panel
-   - Grouped by category (VAD, Timing, Advanced)
-   - Range sliders with value display (similar to GainControls)
-   - "Apply" button to send to backend
-   - "Reset to Defaults" button
-   - Visual indicator showing if applied or pending
+**Metrics to track**:
 
-2. `frontend/src/components/PipelineSettings.css`
-   - Dark theme consistent with existing components
-   - Slider styling matching GainControls
-   - Category headers with subtle dividers
+**Per-interim update**:
+- Session time when interim sent
+- Audio duration transcribed
+- Word count
+- Confidence scores
+- Repetition detection (hallucination indicator)
 
-3. `frontend/src/components/PipelineSettings.test.tsx`
-   - Render tests
-   - User interaction tests (slider changes, button clicks)
-   - Accessibility tests (ARIA labels)
+**Per-final segment**:
+- Session time when finalized
+- Full text
+- Speaker ID
+- Confidence
+- Duration
+- Whether it replaced/extended an interim
 
-**Testing**:
-- [ ] All component tests passing
-- [ ] Accessibility audit (ARIA, keyboard navigation)
-
----
-
-### Step 8: Integrate Settings into WebSocket Hook
-**Goal**: Send configuration to backend when recording starts
-
-**Files to Modify**:
-1. `frontend/src/hooks/useWebSocket.ts`
-   - Import pipeline config store
-   - Send `configuration` message on `start_recording`
-   - Add `sendConfiguration()` function for manual sends
-   - Handle configuration acknowledgment from server
-
-2. `frontend/src/lib/websocketClient.ts` (if exists)
-   - Add `sendConfiguration()` method
-
-**Testing**:
-- [ ] Unit tests for configuration message sending
-- [ ] Integration test with mock WebSocket
+**Aggregate metrics**:
+- Total interim updates
+- Total final segments
+- Average time from speech start to first interim
+- Average time from speech end to final
+- Word Error Rate (if ground truth available)
+- Repetition/hallucination count
 
 ---
 
-### Step 9: Add Settings Panel to UI Layout
-**Goal**: Integrate settings panel into main application layout
+### Step 5: Implement Analysis Runner
+**Goal**: Execute all configurations and collect results
 
-**Files to Modify**:
-1. `frontend/src/App.tsx`
-   - Add PipelineSettings component to layout
-   - Position: Below GainControls or in collapsible sidebar
-   - Settings should be accessible before recording
-   - Consider "Advanced Settings" toggle to hide complexity
-
-2. `frontend/src/App.css`
-   - Layout adjustments for settings panel
-   - Responsive design considerations
-
-**Testing**:
-- [ ] Visual regression check
-- [ ] Mobile responsiveness
-- [ ] Settings visible before recording starts
+**Runner responsibilities**:
+1. Initialize pipeline with configuration
+2. Reset pipeline between runs
+3. Feed audio chunks
+4. Capture all interim and final outputs
+5. Calculate metrics
+6. Store results for comparison
 
 ---
 
-### Step 10: Add Configuration Presets (Optional Enhancement)
-**Goal**: Quick-select presets for common scenarios
+### Step 6: Implement Results Reporting
+**Goal**: Generate human-readable analysis report
 
-**Files to Modify**:
-1. `frontend/src/config/pipelinePresets.ts`
-   - "Default" preset (balanced)
-   - "Responsive" preset (lower latency, more interim updates)
-   - "Stable" preset (higher quality, fewer partials)
-   - "Multi-Speaker" preset (optimized for multiple speakers)
-   - "Quiet Room" preset (lower VAD threshold)
-   - "Noisy Room" preset (higher VAD threshold)
+**Report sections**:
+1. **Configuration Summary** - What was tested
+2. **Per-Config Results** - Detailed metrics for each config
+3. **Comparison Table** - Side-by-side key metrics
+4. **Recommendations** - Which config for which use case
+5. **Non-customizable Observations** - Notes on hardcoded factors
 
-2. Update `PipelineSettings.tsx` with preset dropdown
-
-**Testing**:
-- [ ] Test preset application
-- [ ] Test preset doesn't override user customizations unexpectedly
+**Output formats**:
+- Console summary
+- JSON file (for programmatic analysis)
+- Markdown table (for documentation)
 
 ---
 
-### Step 11: End-to-End Integration Testing
-**Goal**: Verify complete flow from UI to pipeline behavior
+### Step 7: Add Hardcoded Factor Analysis
+**Goal**: Document impact of non-customizable parameters
 
-**Manual Testing Protocol**:
-1. Start application, open settings panel
-2. Adjust VAD threshold, observe change in responsiveness
-3. Lower `interim_interval`, verify more frequent updates
-4. Increase `max_segment_duration`, verify longer segments
-5. Test preset application
-6. Test settings persistence across page reload
-7. Test settings sent correctly when recording starts
+**Analysis points**:
+1. **Context samples (200ms)**: Does this affect cross-segment continuity?
+2. **Minimum interim (0.5s)**: Are we missing early speech feedback?
+3. **VAD minimum (0.5s)**: Impact on responsiveness
+4. **Speech threshold for interim (1.0s)**: Should this be configurable?
 
-**Automated Tests**:
-- [ ] E2E test: Change settings → Start recording → Verify config received
-- [ ] E2E test: Change settings mid-recording → Verify applied
+**Potential optimization suggestions** (for future work):
+- Consider making context samples configurable
+- Consider lowering minimum interim audio
+- Document ideal chunk size for different scenarios
 
 ---
 
-### Step 12: Documentation
-**Goal**: Document the settings for users
+### Step 8: Add Ground Truth Comparison (Optional)
+**Goal**: If sample_speech.mp3 has known transcript, compare accuracy
 
-**Files to Modify**:
-1. `frontend/README.md`
-   - Add "Pipeline Settings" section
-   - Parameter descriptions and recommended ranges
-   - Preset descriptions
-
-2. `DOCKER.md`
-   - Note that settings are stored in browser localStorage
-   - Backend environment variables override frontend settings
+**Metrics**:
+- Word Error Rate (WER) per configuration
+- Character Error Rate (CER)
+- Segment boundary accuracy
 
 ---
 
-## Files to Create (Summary)
+## Files to Create
 
-**Backend (4 files)**:
-1. `backend/src/types.py` - Add `PipelineConfig` dataclass
-2. `backend/src/websocket_types.py` - Add `ConfigurationMessage`
-3. `backend/src/pipeline.py` - Add `configure()` method
-4. `backend/src/vad.py` - Add `set_threshold()` method (modification)
+| File | Purpose |
+|------|---------|
+| `backend/tests/test_threshold_analysis.py` | Main analysis script |
+| `backend/tests/analysis_results/` | Output directory for results |
 
-**Backend Tests (1 file)**:
-5. `backend/tests/test_pipeline_config.py` - Configuration tests
+## Files to Reference (Read-Only)
 
-**Frontend (4 files)**:
-6. `frontend/src/types/pipelineConfig.ts` - TypeScript types
-7. `frontend/src/store/pipelineConfigStore.ts` - Zustand store
-8. `frontend/src/components/PipelineSettings.tsx` - Settings UI
-9. `frontend/src/components/PipelineSettings.css` - Styling
-
-**Frontend Tests (2 files)**:
-10. `frontend/src/store/pipelineConfigStore.test.ts` - Store tests
-11. `frontend/src/components/PipelineSettings.test.tsx` - Component tests
-
-**Configuration (1 file)**:
-12. `frontend/src/config/pipelinePresets.ts` - Preset configurations
+| File | Purpose |
+|------|---------|
+| `backend/src/pipeline.py` | Pipeline implementation |
+| `backend/src/types.py` | PipelineConfig dataclass |
+| `backend/src/vad.py` | VAD implementation |
+| `frontend/public/sample_speech.mp3` | Test audio |
 
 ---
 
 ## External Dependencies
 
-**No new dependencies required**. Uses existing:
-- Zustand (frontend state)
-- FastAPI dataclasses (backend types)
-- React (UI components)
+**Existing** (already in requirements.txt):
+- `numpy`
+- `librosa` (for MP3 loading)
+- `faster-whisper`
+- `torch` (for VAD)
+
+**No new dependencies required**
 
 ---
 
-## Risk Assessment
+## Execution Flow
 
-### Low Risk
-1. **Type Definitions**: Adding types is additive, no breaking changes
-2. **Optional Configuration**: Backend continues working if no config sent
-
-### Medium Risk
-1. **Runtime Config Changes**: Changing config mid-session could cause edge cases
-   - Mitigation: Only apply full config on recording start
-   - Mitigation: Validate all values before applying
-
-2. **LocalStorage Quota**: Storing config in localStorage
-   - Mitigation: Config is small (<1KB), no concern
-
-### High Risk
-1. **Performance Regression**: Very aggressive settings (low thresholds) could overwhelm
-   - Mitigation: Hard limits on ranges in validation
-   - Mitigation: Documentation warnings for extreme values
+```
+1. Load sample_speech.mp3
+2. Convert to 16kHz mono float32
+3. For each configuration:
+   a. Reset pipeline
+   b. Apply configuration
+   c. Chunk audio into stream
+   d. Feed chunks, capture outputs
+   e. Calculate metrics
+4. Generate comparison report
+5. Output results to console and file
+```
 
 ---
 
 ## Success Criteria
 
 Phase is COMPLETE when:
-- [ ] Backend `PipelineConfig` dataclass created with validation
-- [ ] WebSocket `configuration` message type implemented
-- [ ] Pipeline `configure()` method working and tested
-- [ ] Frontend settings store with localStorage persistence
-- [ ] `PipelineSettings` component renders with all parameters
-- [ ] Settings sent to backend on recording start
-- [ ] Settings can be changed before recording
-- [ ] At least 3 presets available
-- [ ] All new tests passing
-- [ ] Documentation updated
+- [ ] Script runs without errors
+- [ ] All 7 configurations tested
+- [ ] Interim and final metrics captured correctly
+- [ ] Comparison table generated
+- [ ] Non-customizable factors documented
+- [ ] JSON results saved for future reference
+- [ ] Recommendations provided based on data
+
+---
+
+## Risk Assessment
+
+### Low Risk
+- Script is self-contained, no production impact
+- Uses existing pipeline without modification
+
+### Medium Risk
+- GPU memory usage if running multiple configs rapidly
+  - Mitigation: Reuse single pipeline instance, just reconfigure
+- MP3 loading may require ffmpeg
+  - Mitigation: Document ffmpeg requirement
+
+### High Risk
+None identified - this is a read-only analysis tool
 
 ---
 
 ## Approval Required
 
 **This plan proposes**:
-- 4 backend files modified/created
-- 5 frontend files created
-- 3 test files created
-- ~800-1000 lines of new code
-- ~15-20 new unit tests
+- 1 new test file created
+- No modifications to production code
+- ~300-400 lines of new Python code
+- Output: Console report + JSON file
 
-**Breaking changes**: None (configuration is optional, defaults preserved)
-
-**Next step**: Once approved, proceed with **Step 1** (Define Backend Pipeline Configuration Types).
+**Next step**: Once approved, proceed with **Step 1** (Create Test File Structure).
