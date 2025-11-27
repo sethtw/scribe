@@ -31,7 +31,18 @@
       "Bash(cmd //c \"taskkill /F /PID 31180\")",
       "Bash(powershell -Command \"Get-NetTCPConnection -LocalPort 8080 | Select-Object OwningProcess\")",
       "Bash(powershell -Command \"Stop-Process -Id 31180 -Force\")",
-      "Bash(powershell -Command:*)"
+      "Bash(powershell -Command:*)",
+      "Bash(docker --version:*)",
+      "Bash(docker compose:*)",
+      "Bash(make help:*)",
+      "Bash(docker info:*)",
+      "Bash(docker version:*)",
+      "WebSearch",
+      "Bash(docker-compose exec:*)",
+      "Bash(docker-compose restart:*)",
+      "Bash(docker-compose up:*)",
+      "Bash(make test-frontend:*)",
+      "Bash(make test-backend:*)"
     ],
     "deny": [],
     "ask": []

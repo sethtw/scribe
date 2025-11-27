@@ -1,0 +1,101 @@
+# Session Scribe - Development Environment
+# Docker Compose configuration with hot reloading support
+
+services:
+  # ===========================================================================
+  # Backend Service - FastAPI + WebSocket + ML Pipeline
+  # ===========================================================================
+  backend:
+    build:
+      context: ./backend
+      target: development
+      dockerfile: Dockerfile
+    container_name: scribe-backend-dev
+    volumes:
+      # Source code hot reloading (bind mount)
+      - ./backend:/app
+      # Named volumes for dependencies (avoid permission issues)
+      - backend-cache:/app/.cache
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+      - DEVICE=auto
+      - LOG_LEVEL=info
+    networks:
+      - scribe-network
+    # GPU support (requires NVIDIA Docker runtime)
+    # Comment out if running without GPU
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ===========================================================================
+  # Frontend Service - Vite + React + TypeScript
+  # ===========================================================================
+  frontend:
+    build:
+      context: ./frontend
+      target: development
+      dockerfile: Dockerfile
+    container_name: scribe-frontend-dev
+    volumes:
+      # Source code hot reloading (bind mount)
+      - ./frontend:/app
+      # Named volume for node_modules (avoid permission issues)
+      - frontend-node-modules:/app/node_modules
+      # Exclude dist from container
+      - /app/dist
+    ports:
+      - "5173:5173"
+    environment:
+      - NODE_ENV=development
+      # WebSocket URL must be localhost because the browser runs on host, not in Docker
+      # The backend port 8000 is mapped to host, so browser can reach it via localhost
+      - VITE_BACKEND_URL=ws://localhost:8000
+      # Enable file watching for Docker on Windows/Mac
+      - CHOKIDAR_USEPOLLING=true
+    networks:
+      - scribe-network
+    depends_on:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5173/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+# ===========================================================================
+# Networks
+# ===========================================================================
+networks:
+  scribe-network:
+    driver: bridge
+
+# ===========================================================================
+# Volumes
+# ===========================================================================
+volumes:
+  # Backend persistent volumes
+  backend-cache:
+    name: scribe-backend-cache
+    driver: local
+
+  # Frontend persistent volumes
+  frontend-node-modules:
+    name: scribe-frontend-node-modules
+    driver: local

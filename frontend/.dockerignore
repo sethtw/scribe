@@ -1,0 +1,67 @@
+# Session Scribe Frontend - Docker Build Context Exclusions
+# Reduces image size and build time by ignoring unnecessary files
+
+# Dependencies (will be installed fresh)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+# Note: package-lock.json is INCLUDED (needed for npm ci)
+
+# Build outputs
+dist/
+dist-ssr/
+*.local
+.vite/
+
+# Testing
+coverage/
+.nyc_output/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Documentation
+*.md
+README.md
+docs/
+
+# Test files (exclude from production builds)
+src/**/*.test.ts
+src/**/*.test.tsx
+src/**/*.spec.ts
+src/**/*.spec.tsx
+vitest.config.ts
+__tests__/
+__mocks__/
+
+# Environment files (will be set via docker-compose)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+
+# Logs
+*.log
+logs/
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# TypeScript cache
+*.tsbuildinfo

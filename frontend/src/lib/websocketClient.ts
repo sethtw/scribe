@@ -30,6 +30,13 @@ export interface StatusUpdate {
   message: string;
 }
 
+export interface ConfigurationAck {
+  type: 'configuration_ack';
+  success: boolean;
+  message: string;
+  config: Record<string, unknown>;
+}
+
 export interface TranscriptionWebSocketOptions {
   /** Called when transcript segment received */
   onTranscript?: (segment: TranscriptSegment) => void;
@@ -37,6 +44,8 @@ export interface TranscriptionWebSocketOptions {
   onSpeakerUpdate?: (update: SpeakerUpdate) => void;
   /** Called when status update received (non-error) */
   onStatus?: (update: StatusUpdate) => void;
+  /** Called when configuration acknowledgment received */
+  onConfigurationAck?: (ack: ConfigurationAck) => void;
   /** Called when error occurs */
   onError?: (message: string) => void;
   /** Called when connection state changes */
@@ -66,6 +75,7 @@ export class TranscriptionWebSocket {
   private onTranscript?: (segment: TranscriptSegment) => void;
   private onSpeakerUpdate?: (update: SpeakerUpdate) => void;
   private onStatus?: (update: StatusUpdate) => void;
+  private onConfigurationAck?: (ack: ConfigurationAck) => void;
   private onError?: (message: string) => void;
   private onConnectionChange?: (connected: boolean) => void;
 
@@ -76,6 +86,7 @@ export class TranscriptionWebSocket {
     this.onTranscript = options.onTranscript;
     this.onSpeakerUpdate = options.onSpeakerUpdate;
     this.onStatus = options.onStatus;
+    this.onConfigurationAck = options.onConfigurationAck;
     this.onError = options.onError;
     this.onConnectionChange = options.onConnectionChange;
 
@@ -186,6 +197,33 @@ export class TranscriptionWebSocket {
   }
 
   /**
+   * Send pipeline configuration to server.
+   *
+   * @param config - Configuration key-value pairs
+   * @param applyImmediately - Whether to apply config immediately (default: true)
+   */
+  sendConfiguration(config: Record<string, unknown>, applyImmediately: boolean = true): void {
+    if (!this.isConnected()) {
+      console.warn('Cannot send configuration: not connected');
+      return;
+    }
+
+    const message = {
+      type: 'configuration',
+      config,
+      apply_immediately: applyImmediately,
+    };
+
+    try {
+      this.ws!.send(JSON.stringify(message));
+      console.log('Sent pipeline configuration:', config);
+    } catch (error) {
+      console.error('Failed to send configuration:', error);
+      this.onError?.(`Failed to send configuration: ${error}`);
+    }
+  }
+
+  /**
    * Queue audio chunk for sending when connection is restored.
    */
   private queueAudio(audioData: Uint8Array): void {
@@ -288,6 +326,10 @@ export class TranscriptionWebSocket {
           } else {
             this.onStatus?.(message as StatusUpdate);
           }
+          break;
+
+        case 'configuration_ack':
+          this.onConfigurationAck?.(message as ConfigurationAck);
           break;
 
         default:

@@ -8,13 +8,13 @@ import base64
 import logging
 import time
 from collections import Counter
-from typing import List, Optional, Literal
+from typing import List, Optional, Literal, Dict, Any, Union
 from pathlib import Path
 
 import numpy as np
 import numpy.typing as npt
 
-from src.types import AlignedSegment, ModelInfo
+from src.types import AlignedSegment, ModelInfo, PipelineConfig
 from src.config import Config
 from src.vad import SileroVAD
 from src.asr import WhisperASR
@@ -569,6 +569,65 @@ class InferencePipeline:
         self.last_interim_time = 0.0
 
         logger.info("Pipeline reset")
+
+    def configure(
+        self, config: Union[PipelineConfig, Dict[str, Any]]
+    ) -> "InferencePipeline":
+        """Configure pipeline parameters at runtime.
+
+        Allows adjusting VAD threshold, timing parameters, and other settings
+        without reinitializing the pipeline. Changes take effect immediately.
+
+        Args:
+            config: PipelineConfig instance or dictionary with config values
+
+        Returns:
+            Self for method chaining
+
+        Note:
+            Dictionary values are validated when converted to PipelineConfig.
+        """
+        # Convert dict to PipelineConfig if needed
+        if isinstance(config, dict):
+            config = PipelineConfig.from_dict(config)
+
+        logger.info("Applying pipeline configuration...")
+
+        # VAD configuration
+        if self.vad is not None and self.enable_vad:
+            self.vad.set_threshold(config.vad_threshold)
+            logger.debug(f"VAD threshold: {config.vad_threshold}")
+
+        # Timing configuration
+        self.min_silence_to_segment = config.min_silence_to_segment
+        self.min_speech_duration = config.min_speech_duration
+        self.max_segment_duration = config.max_segment_duration
+        logger.debug(
+            f"Timing: min_silence={config.min_silence_to_segment}s, "
+            f"min_speech={config.min_speech_duration}s, "
+            f"max_segment={config.max_segment_duration}s"
+        )
+
+        # Interim update configuration
+        self.inactivity_timeout = config.inactivity_timeout
+        self.interim_interval = config.interim_interval
+        self.max_interim_duration = config.max_interim_duration
+        logger.debug(
+            f"Interim: timeout={config.inactivity_timeout}s, "
+            f"interval={config.interim_interval}s, "
+            f"max_duration={config.max_interim_duration}s"
+        )
+
+        # Buffer configuration
+        self.max_buffer_samples = config.max_buffer_seconds * 16000
+        logger.debug(f"Buffer: {config.max_buffer_seconds}s ({self.max_buffer_samples} samples)")
+
+        # Diarization configuration (overlap threshold is global)
+        Config.OVERLAP_THRESHOLD = config.overlap_threshold
+        logger.debug(f"Overlap threshold: {config.overlap_threshold}")
+
+        logger.info("Pipeline configuration applied")
+        return self
 
     def _transcribe_interim(self, initial_prompt: str = "") -> List[AlignedSegment]:
         """Transcribe accumulated speech for interim update.

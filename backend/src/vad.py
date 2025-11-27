@@ -180,6 +180,29 @@ class SileroVAD:
         """
         pass
 
+    def set_threshold(self, threshold: float) -> "SileroVAD":
+        """Update the speech detection threshold at runtime.
+
+        Allows adjusting sensitivity without reinitializing the model.
+
+        Args:
+            threshold: New threshold value (0.0 - 1.0). Higher = stricter.
+
+        Returns:
+            Self for method chaining
+
+        Raises:
+            ValueError: If threshold is not in [0, 1]
+        """
+        if not 0.0 <= threshold <= 1.0:
+            raise ValueError(f"threshold must be in [0, 1], got {threshold}")
+
+        old_threshold = self.threshold
+        self.threshold = threshold
+        logger.info(f"VAD threshold updated: {old_threshold} -> {threshold}")
+
+        return self
+
     def get_stats(self) -> dict:
         """Get VAD configuration stats.
 

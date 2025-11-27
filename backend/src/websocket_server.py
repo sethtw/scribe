@@ -6,6 +6,7 @@ FastAPI WebSocket endpoint that:
 - Queues audio for processing
 - Sends transcript segments back to clients
 - Handles multiple concurrent connections
+- Accepts pipeline configuration updates from frontend
 """
 
 from __future__ import annotations
@@ -23,11 +24,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from .websocket_types import (
     AudioChunk,
     ControlMessage,
+    ConfigurationMessage,
     StatusUpdate,
     TranscriptSegment,
+    ConfigurationAck,
     parse_client_message,
 )
 from .pipeline import InferencePipeline
+from .types import PipelineConfig
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -195,6 +199,87 @@ async def handle_control_message(control_data: dict[str, Any]) -> None:
         logger.warning(f"Unknown control action: {action}")
 
 
+async def handle_configuration_message(
+    config_data: dict[str, Any], websocket: WebSocket
+) -> None:
+    """
+    Process incoming pipeline configuration message.
+
+    Applies configuration to the pipeline and sends acknowledgment to client.
+
+    Args:
+        config_data: Configuration message dictionary with config and apply_immediately
+        websocket: WebSocket to send acknowledgment to
+    """
+    global pipeline
+
+    config_dict = config_data.get("config", {})
+    apply_immediately = config_data.get("apply_immediately", True)
+
+    logger.info(f"Configuration message received: {config_dict}")
+
+    if pipeline is None:
+        # Pipeline not initialized yet
+        ack = ConfigurationAck(
+            type="configuration_ack",
+            success=False,
+            message="Pipeline not initialized yet",
+            config={},
+        )
+        await websocket.send_json(ack.to_dict())
+        return
+
+    try:
+        # Validate and create PipelineConfig
+        pipeline_config = PipelineConfig.from_dict(config_dict)
+
+        if apply_immediately:
+            # Apply configuration to pipeline
+            pipeline.configure(pipeline_config)
+            logger.info("Pipeline configuration applied successfully")
+
+            # Send acknowledgment with applied config
+            ack = ConfigurationAck(
+                type="configuration_ack",
+                success=True,
+                message="Configuration applied successfully",
+                config=pipeline_config.to_dict(),
+            )
+        else:
+            # Config will be applied on next recording start
+            logger.info("Configuration received (will apply on next recording start)")
+            ack = ConfigurationAck(
+                type="configuration_ack",
+                success=True,
+                message="Configuration received (pending)",
+                config=pipeline_config.to_dict(),
+            )
+
+        await websocket.send_json(ack.to_dict())
+
+    except ValueError as e:
+        # Invalid configuration values
+        logger.error(f"Invalid configuration: {e}")
+        ack = ConfigurationAck(
+            type="configuration_ack",
+            success=False,
+            message=f"Invalid configuration: {str(e)}",
+            config=config_dict,
+        )
+        await websocket.send_json(ack.to_dict())
+
+    except Exception as e:
+        # Unexpected error
+        logger.error(f"Error applying configuration: {e}")
+        ack = ConfigurationAck(
+            type="configuration_ack",
+            success=False,
+            message=f"Error: {str(e)}",
+            config=config_dict,
+        )
+        await websocket.send_json(ack.to_dict())
+
+
 async def audio_processor_task() -> None:
     """
     Background task that consumes audio queue and processes chunks.
@@ -313,6 +398,9 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
 
                 elif isinstance(message, ControlMessage):
                     await handle_control_message(message.to_dict())
+
+                elif isinstance(message, ConfigurationMessage):
+                    await handle_configuration_message(message.to_dict(), websocket)
 
                 else:
                     logger.warning(f"Unexpected message type: {type(message)}")

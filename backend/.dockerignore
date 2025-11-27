@@ -1,0 +1,87 @@
+# Session Scribe Backend - Docker Build Context Exclusions
+# Reduces image size and build time by ignoring unnecessary files
+
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Testing artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+coverage.xml
+*.cover
+.cache
+nosetests.xml
+test_output.txt
+test_output_streaming.txt
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Documentation (exclude from production builds)
+*.md
+docs/
+INSTALLATION_SUMMARY.md
+OFFLINE_SETUP.md
+PYTHON_311_UPGRADE.md
+
+# Development scripts
+scripts/
+
+# Test files (exclude from production builds)
+tests/
+*_test.py
+test_*.py
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+*.egg
+
+# Local configuration
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini

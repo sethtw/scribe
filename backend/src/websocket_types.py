@@ -2,8 +2,8 @@
 WebSocket message types for Session Scribe.
 
 Defines the bidirectional protocol between frontend (React) and backend (FastAPI):
-- Client → Server: AudioChunk, ControlMessage
-- Server → Client: TranscriptSegment, SpeakerUpdate, StatusUpdate
+- Client → Server: AudioChunk, ControlMessage, ConfigurationMessage
+- Server → Client: TranscriptSegment, SpeakerUpdate, StatusUpdate, ConfigurationAck
 
 All messages are JSON-serialized with a 'type' field for discriminated unions.
 """
@@ -91,8 +91,43 @@ class ControlMessage:
         )
 
 
+@dataclass
+class ConfigurationMessage:
+    """
+    Pipeline configuration message sent from client to server.
+
+    Allows the frontend to configure pipeline parameters like VAD threshold,
+    segment timing, and interim update frequency.
+    """
+
+    type: str  # Always "configuration"
+    config: dict[str, Any]  # Configuration key-value pairs (see PipelineConfig)
+    apply_immediately: bool  # Whether to apply during active recording
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to dictionary for JSON serialization."""
+        return asdict(self)
+
+    def to_json(self) -> str:
+        """Convert to JSON string."""
+        return json.dumps(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "ConfigurationMessage":
+        """
+        Create ConfigurationMessage from dictionary.
+
+        Ignores unknown fields for forward compatibility.
+        """
+        return cls(
+            type=data["type"],
+            config=data.get("config", {}),
+            apply_immediately=data.get("apply_immediately", True),
+        )
+
+
 # Union type for all client messages
-ClientMessage = Union[AudioChunk, ControlMessage]
+ClientMessage = Union[AudioChunk, ControlMessage, ConfigurationMessage]
 
 
 def parse_client_message(json_str: str) -> ClientMessage:
@@ -103,7 +138,7 @@ def parse_client_message(json_str: str) -> ClientMessage:
         json_str: JSON-encoded message string
 
     Returns:
-        AudioChunk or ControlMessage based on 'type' field
+        AudioChunk, ControlMessage, or ConfigurationMessage based on 'type' field
 
     Raises:
         ValueError: If message type is unknown
@@ -116,6 +151,8 @@ def parse_client_message(json_str: str) -> ClientMessage:
         return AudioChunk.from_dict(data)
     elif msg_type == "control":
         return ControlMessage.from_dict(data)
+    elif msg_type == "configuration":
+        return ConfigurationMessage.from_dict(data)
     else:
         raise ValueError(f"Unknown client message type: {msg_type}")
 
@@ -235,8 +272,44 @@ class StatusUpdate:
         )
 
 
+@dataclass
+class ConfigurationAck:
+    """
+    Configuration acknowledgment sent from server to client.
+
+    Confirms whether the configuration was applied successfully or reports errors.
+    """
+
+    type: str  # Always "configuration_ack"
+    success: bool  # True if configuration was applied successfully
+    message: str  # Human-readable status message
+    config: dict[str, Any]  # The applied configuration (may differ from requested)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to dictionary for JSON serialization."""
+        return asdict(self)
+
+    def to_json(self) -> str:
+        """Convert to JSON string."""
+        return json.dumps(self.to_dict())
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "ConfigurationAck":
+        """
+        Create ConfigurationAck from dictionary.
+
+        Ignores unknown fields for forward compatibility.
+        """
+        return cls(
+            type=data["type"],
+            success=data["success"],
+            message=data["message"],
+            config=data.get("config", {}),
+        )
+
+
 # Union type for all server messages
-ServerMessage = Union[TranscriptSegment, SpeakerUpdate, StatusUpdate]
+ServerMessage = Union[TranscriptSegment, SpeakerUpdate, StatusUpdate, ConfigurationAck]
 
 
 def parse_server_message(json_str: str) -> ServerMessage:
@@ -247,7 +320,7 @@ def parse_server_message(json_str: str) -> ServerMessage:
         json_str: JSON-encoded message string
 
     Returns:
-        TranscriptSegment, SpeakerUpdate, or StatusUpdate based on 'type' field
+        TranscriptSegment, SpeakerUpdate, StatusUpdate, or ConfigurationAck based on 'type' field
 
     Raises:
         ValueError: If message type is unknown
@@ -262,5 +335,7 @@ def parse_server_message(json_str: str) -> ServerMessage:
         return SpeakerUpdate.from_dict(data)
     elif msg_type == "status_update":
         return StatusUpdate.from_dict(data)
+    elif msg_type == "configuration_ack":
+        return ConfigurationAck.from_dict(data)
     else:
         raise ValueError(f"Unknown server message type: {msg_type}")

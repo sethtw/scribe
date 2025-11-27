@@ -7,20 +7,24 @@ import { BrowserWarning } from './components/BrowserWarning';
 import { AudioCapture } from './components/AudioCapture';
 import { AudioLevelMeter } from './components/AudioLevelMeter';
 import { GainControls } from './components/GainControls';
+import { PipelineSettings } from './components/PipelineSettings';
 import { TranscriptViewer } from './components/TranscriptViewer';
 import { useAudioStore } from './store/audioStore';
+import { useTranscriptStore } from './store/transcriptStore';
 import { useAudioCapture } from './hooks/useAudioCapture';
 import { useWebSocket } from './hooks/useWebSocket';
 import { useAudioStreaming } from './hooks/useAudioStreaming';
 import type { GainSettings } from './types/audio';
+import type { PipelineConfig } from './types/pipelineConfig';
 import './App.css';
 
 function App() {
-  const { audioLevels, gainSettings } = useAudioStore();
+  const { audioLevels, gainSettings, recordingState } = useAudioStore();
+  const isConnected = useTranscriptStore((state) => state.isConnected);
   const { setGain } = useAudioCapture();
 
   // Initialize WebSocket connection (auto-connects when recording starts)
-  useWebSocket();
+  const { sendConfiguration } = useWebSocket();
 
   // Connect audio capture to WebSocket (records and sends audio)
   useAudioStreaming();
@@ -31,6 +35,14 @@ function App() {
       useAudioStore.getState().setGainSettings(newSettings);
     },
     [setGain]
+  );
+
+  // Send pipeline configuration to backend
+  const handleApplyConfig = useCallback(
+    (config: Partial<PipelineConfig>) => {
+      sendConfiguration(config, true);
+    },
+    [sendConfiguration]
   );
 
   return (
@@ -69,6 +81,14 @@ function App() {
               onGainChange={handleGainChange}
             />
           </section>
+
+          <section className="control-section">
+            <PipelineSettings
+              onApply={handleApplyConfig}
+              isConnected={isConnected}
+              defaultExpanded={false}
+            />
+          </section>
         </div>
 
         {/* Transcript Display Column */}
@@ -79,7 +99,7 @@ function App() {
 
       {/* Footer */}
       <footer className="app-footer">
-        <p>Session Scribe v0.1.0 - Phase 2: Audio Capture</p>
+        <p>Session Scribe v0.2.0 - Pipeline Settings</p>
       </footer>
     </div>
   );

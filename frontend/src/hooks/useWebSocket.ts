@@ -8,13 +8,17 @@
  */
 
 import { useEffect, useRef, useCallback } from 'react';
-import { TranscriptionWebSocket, type TranscriptSegment } from '../lib/websocketClient';
+import { TranscriptionWebSocket, type TranscriptSegment, type ConfigurationAck } from '../lib/websocketClient';
 import { useTranscriptStore } from '../store/transcriptStore';
 import { useAudioStore } from '../store/audioStore';
+import { usePipelineConfigStore } from '../store/pipelineConfigStore';
 import { isHallucination } from '../utils/silenceGate';
 import type { AlignedSegment } from '../types/transcript';
+import type { PipelineConfig } from '../types/pipelineConfig';
 
-const DEFAULT_WS_URL = 'ws://localhost:8080/ws';
+// Use environment variable for WebSocket URL (Docker-aware)
+// Fallback to localhost:8000 for local development
+const DEFAULT_WS_URL = `${import.meta.env.VITE_BACKEND_URL || 'ws://localhost:8000'}/ws`;
 
 interface UseWebSocketOptions {
   /** WebSocket server URL (default: ws://localhost:8000/ws) */
@@ -33,18 +37,27 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   const wsRef = useRef<TranscriptionWebSocket | null>(null);
   const { recordingState } = useAudioStore();
   const { addFinalSegment, setInterimSegment, setConnected, updateSpeakerName } = useTranscriptStore();
+  const setLastAck = usePipelineConfigStore((state) => state.setLastAck);
+  const getConfigForBackend = usePipelineConfigStore((state) => state.getConfigForBackend);
+  const currentConfig = usePipelineConfigStore((state) => state.config);
 
   // Store callbacks in refs to avoid stale closures and unnecessary effect re-runs
   const addFinalSegmentRef = useRef(addFinalSegment);
   const setInterimSegmentRef = useRef(setInterimSegment);
   const setConnectedRef = useRef(setConnected);
   const updateSpeakerNameRef = useRef(updateSpeakerName);
+  const setLastAckRef = useRef(setLastAck);
+  const getConfigForBackendRef = useRef(getConfigForBackend);
+  const currentConfigRef = useRef(currentConfig);
 
   // Keep refs updated
   addFinalSegmentRef.current = addFinalSegment;
   setInterimSegmentRef.current = setInterimSegment;
   setConnectedRef.current = setConnected;
   updateSpeakerNameRef.current = updateSpeakerName;
+  setLastAckRef.current = setLastAck;
+  getConfigForBackendRef.current = getConfigForBackend;
+  currentConfigRef.current = currentConfig;
 
   // Initialize WebSocket connection
   useEffect(() => {
@@ -131,9 +144,40 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
       console.error('WebSocket error:', message);
     };
 
-    // Connection change handler
+    // Track if we've sent initial config for this connection
+    let initialConfigSent = false;
+
+    // Connection change handler - sends pending config when connected
     const handleConnectionChange = (connected: boolean) => {
       setConnectedRef.current(connected);
+
+      // When WebSocket connects, send the current pipeline configuration
+      // This ensures backend starts with user's preferred settings
+      if (connected && !initialConfigSent) {
+        initialConfigSent = true;
+        const configToSend = getConfigForBackendRef.current();
+        // Only send if there are non-default values
+        if (Object.keys(configToSend).length > 0) {
+          console.log('Sending initial pipeline configuration:', configToSend);
+          // Use setTimeout to ensure wsRef.current is set after constructor returns
+          setTimeout(() => {
+            if (wsRef.current?.isConnected()) {
+              wsRef.current.sendConfiguration(configToSend as Record<string, unknown>, true);
+            }
+          }, 0);
+        }
+      }
+    };
+
+    // Configuration ack handler
+    const handleConfigurationAck = (ack: ConfigurationAck) => {
+      console.log('Configuration ack:', ack.success ? 'success' : 'failed', '-', ack.message);
+      setLastAckRef.current({
+        type: 'configuration_ack',
+        success: ack.success,
+        message: ack.message,
+        config: ack.config as PipelineConfig,
+      });
     };
 
     // Create WebSocket connection
@@ -141,6 +185,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
       onTranscript: handleTranscript,
       onSpeakerUpdate: handleSpeakerUpdate,
       onStatus: handleStatus,
+      onConfigurationAck: handleConfigurationAck,
       onError: handleError,
       onConnectionChange: handleConnectionChange,
       reconnectInterval: autoReconnect ? 1000 : undefined,
@@ -175,9 +220,19 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
     return wsRef.current?.isConnected() ?? false;
   }, []);
 
+  // Send pipeline configuration to server
+  const sendConfiguration = useCallback((config: Partial<PipelineConfig>, applyImmediately: boolean = true) => {
+    if (wsRef.current && wsRef.current.isConnected()) {
+      wsRef.current.sendConfiguration(config as Record<string, unknown>, applyImmediately);
+    } else {
+      console.warn('Cannot send configuration: WebSocket not connected');
+    }
+  }, []);
+
   return {
     sendAudio,
     isConnected,
+    sendConfiguration,
     wsRef,
   };
 }

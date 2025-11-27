@@ -16,7 +16,10 @@ Documentation: If you change a system pattern, update .claude/memory/system_patt
 
 3. Testing Mandate (TDD)
 Strict TDD: You must write a failing test BEFORE implementing any logic.
-Verification: Run npm test (or equivalent) after every code change.
+Verification: Run tests after every code change using containerized commands:
+  - `make test` - Run all tests (preferred)
+  - `make test-backend` - Backend pytest only
+  - `make test-frontend` - Frontend vitest only
 Self-Correction Protocol: Before submitting any file edit, run the project's linter and test suite. If verification fails, attempt to fix it autonomously before asking for user review.
 
 **CRITICAL: NEVER DISABLE TESTS**
@@ -29,9 +32,9 @@ Self-Correction Protocol: Before submitting any file edit, run the project's lin
 
 **ACCEPTABLE: Exclude tests from production builds**
 - ✅ OK to exclude test files from `tsconfig.app.json` (production build doesn't need test code)
-- ✅ BUT tests MUST still run via `npm test` and pass
+- ✅ BUT tests MUST still run via `make test` and pass
 - ✅ BUT tests MUST still be type-checked (via `tsconfig.test.json` or vitest)
-- Verify with: `npm test -- --run` (all tests pass) AND `npm run build` (production builds)
+- Verify with: `make test` (all tests pass) AND `make prod-build` (production builds)
 
 ## Operational Constraints and Persona
 You are a Senior Backend and Frontend Engineer obsessed with type safety.
@@ -62,14 +65,20 @@ Update progress.md after every successful task completion.
   - GainNodes for volume control to balance microphone vs system audio levels
 
 ### Backend (Python)
-- **Location**: `backend/` (currently empty—to be implemented)
+- **Location**: `backend/`
 - **Purpose**: Processes audio streams with ASR (Automatic Speech Recognition) and speaker diarization
-- **Key Technologies** (per design document):
-  - FastAPI with WebSocket support
+- **Key Technologies**:
+  - FastAPI with WebSocket support (`src/websocket_server.py`)
   - Faster-Whisper (CTranslate2-optimized) for transcription with INT8 quantization
-  - Silero VAD (Voice Activity Detection) to filter non-speech segments
-  - Diart (built on pyannote.audio) for streaming speaker diarization
+  - Silero VAD (Voice Activity Detection) to filter non-speech segments (`src/vad.py`)
+  - InferencePipeline for streaming transcription (`src/pipeline.py`)
+  - Runtime-configurable pipeline parameters via WebSocket (`src/types.py`)
   - GPU acceleration (NVIDIA CUDA) for real-time processing
+
+### Docker Configuration
+- **Development**: `docker-compose.yml` - Hot reload enabled, volumes mounted
+- **Production**: `docker-compose.prod.yml` - Optimized builds, nginx for frontend
+- **Makefile**: Convenience commands for all Docker operations
 
 ### Design Documentation
 - **Location**: `devdocs/Real-Time D&D Transcription & Diarization.md`
@@ -83,22 +92,67 @@ Update progress.md after every successful task completion.
 
 ## Development Commands
 
-### Frontend
+### Docker-Based Development (Recommended)
+The project uses Docker Compose for containerized development. Use the Makefile for common operations:
+
+```bash
+# Starting/Stopping
+make up              # Start dev environment (frontend + backend with hot reload)
+make down            # Stop all containers
+make restart         # Restart all containers
+make restart-backend # Restart backend only
+make restart-frontend# Restart frontend only
+
+# Testing (ALWAYS use these before commits)
+make test            # Run all tests (backend + frontend)
+make test-backend    # Run backend pytest in container
+make test-frontend   # Run frontend vitest in container
+
+# Logs & Debugging
+make logs            # Tail all service logs
+make logs-backend    # Tail backend logs only
+make logs-frontend   # Tail frontend logs only
+make status          # Show container status and resource usage
+
+# Shell Access
+make shell-backend   # Open bash in backend container
+make shell-frontend  # Open sh in frontend container
+
+# Build & Cleanup
+make build           # Rebuild images
+make rebuild         # Clean rebuild (no cache)
+make clean           # Remove containers/networks
+make clean-all       # Nuclear option - removes everything
+
+# Production
+make prod-up         # Start production environment
+make prod-down       # Stop production environment
+```
+
+**URLs when running:**
+- Frontend: http://localhost:5173
+- Backend: http://localhost:8000
+- Backend Health: http://localhost:8000/health
+
+### Local Development (Alternative)
+For running outside containers:
+
+#### Frontend
 ```bash
 cd frontend
 npm install          # Install dependencies
 npm run dev          # Start development server with HMR
 npm run build        # TypeScript compile + production build
 npm run lint         # Run ESLint
-npm run preview      # Preview production build
+npm test -- --run    # Run tests
 ```
 
-### Backend
-*Backend implementation pending. Expected commands:*
+#### Backend
 ```bash
 cd backend
 pip install -r requirements.txt  # Install Python dependencies
-python main.py                   # Start FastAPI server
+python -m uvicorn src.websocket_server:app --reload --host 0.0.0.0 --port 8000
+pytest -v            # Run tests
 ```
 
 ## Key Implementation Considerations

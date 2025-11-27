@@ -1,219 +1,350 @@
-# Current Focus: Phase 3 - WebSocket Integration & Real-Time Transcription (COMPLETE - Ready for Testing)
+# Current Focus: Pipeline Settings Panel for Performance Tuning
 
 ## Context
 
-**Session Scribe** current state:
-- ✅ **Phase 1 COMPLETE**: Backend inference engine fully implemented (54 tests passing)
-  - VAD, ASR, Diarization, Alignment modules
-  - CLI tool with transcribe/benchmark/info commands
-  - Full TDD coverage
+**Goal**: Create a Settings panel in the frontend that allows manual control and adjustment of pipeline configuration values before and during recording. This enables users to fine-tune transcription performance parameters for their specific audio environment and use case.
 
-- ✅ **Phase 2 COMPLETE**: Frontend audio capture UI (125 tests passing)
-  - All 5 components implemented (AudioCapture, AudioLevelMeter, GainControls, TranscriptViewer, BrowserWarning)
-  - DualSourceAudioCapture + OpusEncoder libraries
-  - Zustand stores (audioStore, transcriptStore with localStorage)
-  - React hooks (useAudioCapture, useAudioContext, useWebSocket)
-  - Browser compatibility detection
-  - Dark theme with D&D aesthetic
-  - ✅ ESLint clean, ✅ Build successful
+**Why This Matters**:
+- Different recording environments require different VAD sensitivity
+- Users may prefer faster interim updates vs. more stable output
+- Multi-speaker sessions may need different silence thresholds than single-speaker
+- Performance tuning is iterative and requires real-time feedback
 
-- ✅ **Phase 3 COMPLETE**: Real-time WebSocket streaming (167 frontend + 32 backend tests passing)
-  - ✅ Step 1: WebSocket message protocol defined (websocket_types.py)
-  - ✅ Step 2: Backend WebSocket server with pipeline integration (websocket_server.py)
-  - ✅ Step 3: Backend real-time audio processing (pipeline.py process_audio_stream)
-  - ✅ Step 4: Frontend WebSocket client (websocketClient.ts)
-  - ✅ Step 5: Frontend WebSocket hook (useWebSocket.ts)
-  - ✅ Step 6: TranscriptViewer live UI with speaker renaming
-  - ✅ Step 7: localStorage persistence for speaker names
+**Parameters to Expose**:
 
-**Current Objective**: End-to-end integration testing and Phase 3 completion verification
+### VAD Configuration
+| Parameter | Default | Range | Description |
+|-----------|---------|-------|-------------|
+| `vad_threshold` | 0.5 | 0.0-1.0 | Speech detection confidence threshold (higher = stricter) |
+| `min_speech_duration_ms` | 250 | 50-1000 | Minimum speech duration to trigger processing |
+| `min_silence_duration_ms` | 200 | 50-500 | Silence duration to trigger buffer decode |
+
+### InferencePipeline Configuration
+| Parameter | Default | Range | Description |
+|-----------|---------|-------|-------------|
+| `min_silence_to_segment` | 0.3s | 0.1-2.0 | Silence duration to end speech segment |
+| `min_speech_duration` | 0.5s | 0.1-3.0 | Minimum speech length to transcribe |
+| `max_segment_duration` | 5.0s | 2.0-30.0 | Force transcription after N seconds |
+| `inactivity_timeout` | 3.0s | 1.0-10.0 | Flush pending audio after N seconds silence |
+| `interim_interval` | 1.5s | 0.5-5.0 | Interval between interim updates |
+| `max_interim_duration` | 3.0s | 1.0-10.0 | Cap interim transcription window |
+
+### Additional Parameters (Optional)
+| Parameter | Default | Range | Description |
+|-----------|---------|-------|-------------|
+| `max_buffer_seconds` | 30 | 10-60 | Maximum audio buffer size |
+| `overlap_threshold` | 0.3 | 0.1-0.9 | Speaker overlap detection threshold |
 
 ## Plan
 
-### NEXT: Step 3 - Backend Real-Time Audio Processing
-**Goal**: Modify pipeline to process streaming audio chunks (not complete files)
+### Step 1: Define Backend Pipeline Configuration Types
+**Goal**: Create type-safe dataclass for pipeline configuration with validation
 
-**Context Audit**:
-- Existing file: `backend/src/pipeline.py` (file-based processing only)
-- Test file created: `backend/tests/test_pipeline_streaming.py` (empty/stub)
-- WebSocket server queues audio in `audio_queue` (Queue object)
-- Need streaming method that processes chunks incrementally
+**Files to Create/Modify**:
+1. `backend/src/types.py` - Add `PipelineConfig` dataclass
+   - All configurable parameters with type hints
+   - Validation methods for value ranges
+   - `from_dict()` and `to_dict()` for serialization
+   - Default values matching current pipeline defaults
 
-**Implementation Steps**:
-
-1. **Define Types** (in `backend/src/pipeline.py`)
-   - Add streaming-specific state class (audio buffer, session timestamps)
-   - Ring buffer to maintain 5-10 second audio window
-
-2. **Create Failing Test** (in `backend/tests/test_pipeline_streaming.py`)
-   - Test: `test_process_audio_stream_returns_segments`
-   - Test: `test_chunk_accumulation_maintains_buffer`
-   - Test: `test_streaming_maintains_speaker_consistency`
-   - Test: `test_handles_silence_gaps`
-
-3. **Implement Logic** (in `backend/src/pipeline.py`)
-   - New method: `process_audio_stream(audio_chunk: bytes) -> List[AlignedSegment]`
-   - Ring buffer accumulation (decode base64, concatenate audio)
-   - VAD on rolling window (skip silence)
-   - ASR when VAD detects speech end
-   - Incremental diarization (update speaker clusters)
-   - Return segments immediately (don't batch)
-
-4. **Integrate with WebSocket Server** (in `backend/src/websocket_server.py`)
-   - Create background task to consume `audio_queue`
-   - Instantiate Pipeline once (reuse across chunks)
-   - Call `process_audio_stream()` for each chunk
-   - Send TranscriptSegment messages back to clients via `manager.broadcast()`
-
-5. **Verify**
-   - Run: `pytest backend/tests/test_pipeline_streaming.py -v`
-   - All tests pass
-   - No memory leaks (verify with 100+ chunks)
-   - RTF < 1.0 maintained
-
-**External Dependencies**: None (existing pipeline modules)
-
-**Files to Modify**:
-1. `backend/src/pipeline.py` - Add streaming method
-2. `backend/tests/test_pipeline_streaming.py` - Write comprehensive tests
-3. `backend/src/websocket_server.py` - Integrate pipeline with queue consumer
+**Testing**:
+- [ ] Write unit tests for `PipelineConfig` validation
+- [ ] Test serialization round-trip
+- [ ] Test boundary value handling
 
 ---
 
-### Step 5: Frontend WebSocket Hook
-**Goal**: Integrate WebSocket client with React lifecycle
+### Step 2: Add Configuration WebSocket Message Type
+**Goal**: Extend WebSocket protocol to handle configuration updates
+
+**Files to Modify**:
+1. `backend/src/websocket_types.py` - Add `ConfigurationMessage` dataclass
+   - `type: "configuration"`
+   - `config: dict[str, Any]` containing pipeline settings
+   - `apply_immediately: bool` flag for mid-session updates
+
+2. Update `parse_client_message()` to handle `configuration` type
+
+**Testing**:
+- [ ] Write unit tests for ConfigurationMessage serialization
+- [ ] Test parsing unknown config fields (forward compatibility)
+
+---
+
+### Step 3: Add Pipeline Configuration Method
+**Goal**: Enable runtime configuration of InferencePipeline
+
+**Files to Modify**:
+1. `backend/src/pipeline.py` - Add `configure()` method
+   - Accept `PipelineConfig` dataclass
+   - Update VAD threshold if VAD is enabled
+   - Update all pipeline timing parameters
+   - Log configuration changes
+   - Validate values are in acceptable ranges
+
+2. `backend/src/vad.py` - Add `set_threshold()` method
+   - Allow runtime threshold adjustment without reinitializing model
+
+**Testing**:
+- [ ] Unit test `configure()` with valid config
+- [ ] Test config validation rejects out-of-range values
+- [ ] Test partial config (only some fields specified)
+
+---
+
+### Step 4: Integrate Configuration into WebSocket Server
+**Goal**: Handle configuration messages from clients
+
+**Files to Modify**:
+1. `backend/src/websocket_server.py`
+   - Add `handle_configuration_message()` function
+   - Apply configuration to global `pipeline` instance
+   - Send acknowledgment status message to client
+   - Optional: Broadcast config to all clients for sync
+
+2. Update `websocket_endpoint()` to route configuration messages
+
+**Testing**:
+- [ ] Integration test: send config via WebSocket, verify pipeline updated
+- [ ] Test config sent before recording starts
+- [ ] Test config sent during active recording
+
+---
+
+### Step 5: Define Frontend Pipeline Config Types
+**Goal**: TypeScript types mirroring backend configuration
 
 **Files to Create**:
+1. `frontend/src/types/pipelineConfig.ts`
+   - `PipelineConfig` interface with all parameters
+   - `VADConfig` interface subset
+   - Default values exported as constants
+   - Validation utility functions
+
+**Testing**:
+- [ ] Type tests (compile-time verification)
+
+---
+
+### Step 6: Create Pipeline Settings Store
+**Goal**: Zustand store for settings state management
+
+**Files to Create**:
+1. `frontend/src/store/pipelineConfigStore.ts`
+   - State: current config, pending config, isApplied flag
+   - Actions: updateConfig, resetToDefaults, applyConfig
+   - Persist to localStorage for user preferences
+   - Track if config has been sent to backend
+
+**Testing**:
+- [ ] Unit tests for store actions
+- [ ] Test localStorage persistence
+- [ ] Test reset to defaults
+
+---
+
+### Step 7: Create Pipeline Settings Component
+**Goal**: UI component for adjusting pipeline parameters
+
+**Files to Create**:
+1. `frontend/src/components/PipelineSettings.tsx`
+   - Collapsible/expandable settings panel
+   - Grouped by category (VAD, Timing, Advanced)
+   - Range sliders with value display (similar to GainControls)
+   - "Apply" button to send to backend
+   - "Reset to Defaults" button
+   - Visual indicator showing if applied or pending
+
+2. `frontend/src/components/PipelineSettings.css`
+   - Dark theme consistent with existing components
+   - Slider styling matching GainControls
+   - Category headers with subtle dividers
+
+3. `frontend/src/components/PipelineSettings.test.tsx`
+   - Render tests
+   - User interaction tests (slider changes, button clicks)
+   - Accessibility tests (ARIA labels)
+
+**Testing**:
+- [ ] All component tests passing
+- [ ] Accessibility audit (ARIA, keyboard navigation)
+
+---
+
+### Step 8: Integrate Settings into WebSocket Hook
+**Goal**: Send configuration to backend when recording starts
+
+**Files to Modify**:
 1. `frontend/src/hooks/useWebSocket.ts`
-   - Hook manages WebSocket connection state
-   - Auto-connect when recording starts
-   - Auto-disconnect when recording stops
-   - Sends audio chunks from `useAudioCapture`
-   - Dispatches transcript updates to `transcriptStore`
+   - Import pipeline config store
+   - Send `configuration` message on `start_recording`
+   - Add `sendConfiguration()` function for manual sends
+   - Handle configuration acknowledgment from server
 
-2. `frontend/src/hooks/useWebSocket.test.ts`
-   - Test: Hook initializes WebSocket correctly
-   - Test: Sends audio chunks when recording
-   - Test: Updates store on transcript receive
-   - Test: Cleans up on unmount
+2. `frontend/src/lib/websocketClient.ts` (if exists)
+   - Add `sendConfiguration()` method
 
-**Dependencies**: `websocketClient.ts`, `transcriptStore`, `audioStore`
+**Testing**:
+- [ ] Unit tests for configuration message sending
+- [ ] Integration test with mock WebSocket
 
 ---
 
-### Step 6: Populate TranscriptViewer with Live Data
-**Goal**: Replace placeholder with real-time transcript display
+### Step 9: Add Settings Panel to UI Layout
+**Goal**: Integrate settings panel into main application layout
 
 **Files to Modify**:
-1. `frontend/src/components/TranscriptViewer.tsx`
-   - Read from `transcriptStore` (segments array)
-   - Display segments in scrollable list
-   - Each segment: `[Speaker Name]: "Transcript text"` (timestamp)
-   - Color-coded by speaker (hash speaker ID to color)
-   - Auto-scroll to bottom (latest segment visible)
-   - Speaker renaming UI (click speaker name to edit)
+1. `frontend/src/App.tsx`
+   - Add PipelineSettings component to layout
+   - Position: Below GainControls or in collapsible sidebar
+   - Settings should be accessible before recording
+   - Consider "Advanced Settings" toggle to hide complexity
 
-2. `frontend/src/components/TranscriptViewer.test.tsx`
-   - Update tests for live data
-   - Test: Displays segments from store
-   - Test: Auto-scrolls on new segment
-   - Test: Speaker renaming works
-   - Test: Color coding consistent per speaker
+2. `frontend/src/App.css`
+   - Layout adjustments for settings panel
+   - Responsive design considerations
+
+**Testing**:
+- [ ] Visual regression check
+- [ ] Mobile responsiveness
+- [ ] Settings visible before recording starts
 
 ---
 
-### Step 7: Speaker Mapping Interface
-**Goal**: Allow users to rename speakers (speaker_0 → "Dungeon Master")
+### Step 10: Add Configuration Presets (Optional Enhancement)
+**Goal**: Quick-select presets for common scenarios
 
 **Files to Modify**:
-1. `frontend/src/store/transcriptStore.ts`
-   - Add `speakerMap: Record<string, string>`
-   - Action: `renameSpeaker(speakerId: string, newName: string)`
-   - Persist to localStorage
+1. `frontend/src/config/pipelinePresets.ts`
+   - "Default" preset (balanced)
+   - "Responsive" preset (lower latency, more interim updates)
+   - "Stable" preset (higher quality, fewer partials)
+   - "Multi-Speaker" preset (optimized for multiple speakers)
+   - "Quiet Room" preset (lower VAD threshold)
+   - "Noisy Room" preset (higher VAD threshold)
 
-2. `frontend/src/components/SpeakerList.tsx` (new)
-   - Sidebar component listing all detected speakers
-   - Inline editing (click to rename)
-   - Color swatch matching transcript colors
+2. Update `PipelineSettings.tsx` with preset dropdown
 
----
-
-### Step 8: End-to-End Integration Testing
-**Goal**: Verify complete audio → transcript flow
-
-**Testing Protocol**:
-1. Start backend: `cd backend && python -m src.websocket_server`
-2. Start frontend: `cd frontend && npm run dev`
-3. Click "Start Recording" → permissions granted
-4. Speak test phrase: "The rogue rolls for stealth"
-5. Verify transcript appears in UI within 2-4 seconds
-6. Verify speaker ID assigned (e.g., `speaker_0`)
-7. Rename speaker to "Player 1"
-8. Speak again → new segment shows "Player 1" label
-9. Disconnect backend → verify frontend shows "Reconnecting..."
-10. Restart backend → verify frontend reconnects and resumes
-
-**Success Criteria**:
-- Latency < 4 seconds (speech → transcript displayed)
-- No dropped audio chunks (verify in backend logs)
-- Reconnection works within 10 seconds
-- Speaker labels persist across reconnections
+**Testing**:
+- [ ] Test preset application
+- [ ] Test preset doesn't override user customizations unexpectedly
 
 ---
 
-### Step 9: Documentation & Cleanup
-**Goal**: Document Phase 3 setup and usage
+### Step 11: End-to-End Integration Testing
+**Goal**: Verify complete flow from UI to pipeline behavior
 
-**Files to Update**:
-1. `backend/README.md` - Add WebSocket server usage
-2. `frontend/README.md` - Update architecture diagram
-3. `devdocs/WEBSOCKET_PROTOCOL.md` (new) - Protocol specification
+**Manual Testing Protocol**:
+1. Start application, open settings panel
+2. Adjust VAD threshold, observe change in responsiveness
+3. Lower `interim_interval`, verify more frequent updates
+4. Increase `max_segment_duration`, verify longer segments
+5. Test preset application
+6. Test settings persistence across page reload
+7. Test settings sent correctly when recording starts
+
+**Automated Tests**:
+- [ ] E2E test: Change settings → Start recording → Verify config received
+- [ ] E2E test: Change settings mid-recording → Verify applied
 
 ---
 
-## Risk Assessment
+### Step 12: Documentation
+**Goal**: Document the settings for users
 
-### Phase 3 Risks
-- **WebSocket Stability**: Connection drops during long sessions → implemented ring buffer + reconnection ✅
-- **Audio Sync**: Chunks may arrive out-of-order → add sequence numbers to protocol ✅
-- **Backend Overload**: Slow GPU causes audio backlog → need backpressure mechanism
-- **Latency Spikes**: Diarization expensive → cache speaker embeddings
+**Files to Modify**:
+1. `frontend/README.md`
+   - Add "Pipeline Settings" section
+   - Parameter descriptions and recommended ranges
+   - Preset descriptions
 
-### Mitigation Strategies
-- Client-side ring buffer (10 seconds max, drop oldest on overflow) ✅
-- Sequence numbers in `AudioChunk` messages ✅
-- Server sends backpressure warning when queue >80% full (TODO)
-- Diarization runs every 5 seconds (not per chunk) - implement in streaming logic
+2. `DOCKER.md`
+   - Note that settings are stored in browser localStorage
+   - Backend environment variables override frontend settings
+
+---
+
+## Files to Create (Summary)
+
+**Backend (4 files)**:
+1. `backend/src/types.py` - Add `PipelineConfig` dataclass
+2. `backend/src/websocket_types.py` - Add `ConfigurationMessage`
+3. `backend/src/pipeline.py` - Add `configure()` method
+4. `backend/src/vad.py` - Add `set_threshold()` method (modification)
+
+**Backend Tests (1 file)**:
+5. `backend/tests/test_pipeline_config.py` - Configuration tests
+
+**Frontend (4 files)**:
+6. `frontend/src/types/pipelineConfig.ts` - TypeScript types
+7. `frontend/src/store/pipelineConfigStore.ts` - Zustand store
+8. `frontend/src/components/PipelineSettings.tsx` - Settings UI
+9. `frontend/src/components/PipelineSettings.css` - Styling
+
+**Frontend Tests (2 files)**:
+10. `frontend/src/store/pipelineConfigStore.test.ts` - Store tests
+11. `frontend/src/components/PipelineSettings.test.tsx` - Component tests
+
+**Configuration (1 file)**:
+12. `frontend/src/config/pipelinePresets.ts` - Preset configurations
 
 ---
 
 ## External Dependencies
 
-**Backend additions**:
-- `fastapi` ✅ (already in requirements.txt)
-- `websockets` ✅ (already in requirements.txt)
-- `uvicorn[standard]` ✅ (already in requirements.txt)
-
-**Frontend**:
-- No new dependencies (native WebSocket API) ✅
+**No new dependencies required**. Uses existing:
+- Zustand (frontend state)
+- FastAPI dataclasses (backend types)
+- React (UI components)
 
 ---
 
-## Completion Criteria (Phase 3)
+## Risk Assessment
 
-Phase 3 is DONE if:
-- [x] Backend WebSocket server accepts connections
-- [x] WebSocket message protocol defined and tested
-- [x] Frontend WebSocket client with reconnection logic
-- [ ] Backend streaming pipeline processes audio chunks incrementally
-- [ ] Audio chunks flow from frontend → backend
-- [ ] Transcripts flow from backend → frontend
-- [ ] TranscriptViewer displays live segments
-- [ ] Speaker renaming persists across sessions
-- [ ] Reconnection works after backend restart
-- [ ] End-to-end latency < 4 seconds
-- [ ] All unit tests pass (backend + frontend)
-- [ ] No memory leaks during 1-hour test session
-- [ ] Documentation updated (README, protocol spec)
+### Low Risk
+1. **Type Definitions**: Adding types is additive, no breaking changes
+2. **Optional Configuration**: Backend continues working if no config sent
 
-**Next Phase**: Phase 4 - Optimization & Polish (prompt engineering, hallucination guard, Docker packaging)
+### Medium Risk
+1. **Runtime Config Changes**: Changing config mid-session could cause edge cases
+   - Mitigation: Only apply full config on recording start
+   - Mitigation: Validate all values before applying
+
+2. **LocalStorage Quota**: Storing config in localStorage
+   - Mitigation: Config is small (<1KB), no concern
+
+### High Risk
+1. **Performance Regression**: Very aggressive settings (low thresholds) could overwhelm
+   - Mitigation: Hard limits on ranges in validation
+   - Mitigation: Documentation warnings for extreme values
+
+---
+
+## Success Criteria
+
+Phase is COMPLETE when:
+- [ ] Backend `PipelineConfig` dataclass created with validation
+- [ ] WebSocket `configuration` message type implemented
+- [ ] Pipeline `configure()` method working and tested
+- [ ] Frontend settings store with localStorage persistence
+- [ ] `PipelineSettings` component renders with all parameters
+- [ ] Settings sent to backend on recording start
+- [ ] Settings can be changed before recording
+- [ ] At least 3 presets available
+- [ ] All new tests passing
+- [ ] Documentation updated
+
+---
+
+## Approval Required
+
+**This plan proposes**:
+- 4 backend files modified/created
+- 5 frontend files created
+- 3 test files created
+- ~800-1000 lines of new code
+- ~15-20 new unit tests
+
+**Breaking changes**: None (configuration is optional, defaults preserved)
+
+**Next step**: Once approved, proceed with **Step 1** (Define Backend Pipeline Configuration Types).

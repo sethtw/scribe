@@ -4,8 +4,8 @@ This module defines the core data structures used throughout the inference pipel
 All types use dataclasses for type safety and immutability where appropriate.
 """
 
-from dataclasses import dataclass, field
-from typing import List, Optional
+from dataclasses import dataclass, field, asdict
+from typing import List, Optional, Any, Dict
 import numpy as np
 import numpy.typing as npt
 
@@ -210,3 +210,139 @@ class ModelInfo:
             "compute_type": self.compute_type,
             "vram_usage_mb": self.vram_usage_mb
         }
+
+
+@dataclass
+class PipelineConfig:
+    """Configuration for the inference pipeline.
+
+    All parameters have validation with min/max ranges to prevent
+    invalid configurations that could cause performance issues.
+
+    Attributes:
+        vad_threshold: Speech detection confidence threshold (0.0-1.0)
+        min_speech_duration_ms: Minimum speech duration to trigger processing (50-1000)
+        min_silence_duration_ms: Silence duration to trigger buffer decode (50-500)
+        min_silence_to_segment: Seconds of silence to end speech segment (0.1-2.0)
+        min_speech_duration: Minimum speech length to transcribe (0.1-3.0)
+        max_segment_duration: Force transcription after N seconds (2.0-30.0)
+        inactivity_timeout: Flush pending audio after N seconds silence (1.0-10.0)
+        interim_interval: Seconds between interim updates during speech (0.5-5.0)
+        max_interim_duration: Cap interim transcription window (1.0-10.0)
+        max_buffer_seconds: Maximum audio buffer size in seconds (10-60)
+        overlap_threshold: Speaker overlap detection threshold (0.1-0.9)
+    """
+
+    # VAD Configuration
+    vad_threshold: float = 0.5
+    min_speech_duration_ms: int = 250
+    min_silence_duration_ms: int = 200
+
+    # Timing Configuration
+    min_silence_to_segment: float = 0.3
+    min_speech_duration: float = 0.5
+    max_segment_duration: float = 5.0
+
+    # Interim Update Configuration
+    inactivity_timeout: float = 3.0
+    interim_interval: float = 1.5
+    max_interim_duration: float = 3.0
+
+    # Buffer Configuration
+    max_buffer_seconds: int = 30
+
+    # Diarization Configuration
+    overlap_threshold: float = 0.3
+
+    def __post_init__(self) -> None:
+        """Validate all configuration values are within acceptable ranges."""
+        # VAD validation
+        if not 0.0 <= self.vad_threshold <= 1.0:
+            raise ValueError(
+                f"vad_threshold must be in [0.0, 1.0], got {self.vad_threshold}"
+            )
+        if not 50 <= self.min_speech_duration_ms <= 1000:
+            raise ValueError(
+                f"min_speech_duration_ms must be in [50, 1000], got {self.min_speech_duration_ms}"
+            )
+        if not 50 <= self.min_silence_duration_ms <= 500:
+            raise ValueError(
+                f"min_silence_duration_ms must be in [50, 500], got {self.min_silence_duration_ms}"
+            )
+
+        # Timing validation
+        if not 0.1 <= self.min_silence_to_segment <= 2.0:
+            raise ValueError(
+                f"min_silence_to_segment must be in [0.1, 2.0], got {self.min_silence_to_segment}"
+            )
+        if not 0.1 <= self.min_speech_duration <= 3.0:
+            raise ValueError(
+                f"min_speech_duration must be in [0.1, 3.0], got {self.min_speech_duration}"
+            )
+        if not 2.0 <= self.max_segment_duration <= 30.0:
+            raise ValueError(
+                f"max_segment_duration must be in [2.0, 30.0], got {self.max_segment_duration}"
+            )
+
+        # Interim validation
+        if not 1.0 <= self.inactivity_timeout <= 10.0:
+            raise ValueError(
+                f"inactivity_timeout must be in [1.0, 10.0], got {self.inactivity_timeout}"
+            )
+        if not 0.5 <= self.interim_interval <= 5.0:
+            raise ValueError(
+                f"interim_interval must be in [0.5, 5.0], got {self.interim_interval}"
+            )
+        if not 1.0 <= self.max_interim_duration <= 10.0:
+            raise ValueError(
+                f"max_interim_duration must be in [1.0, 10.0], got {self.max_interim_duration}"
+            )
+
+        # Buffer validation
+        if not 10 <= self.max_buffer_seconds <= 60:
+            raise ValueError(
+                f"max_buffer_seconds must be in [10, 60], got {self.max_buffer_seconds}"
+            )
+
+        # Diarization validation
+        if not 0.1 <= self.overlap_threshold <= 0.9:
+            raise ValueError(
+                f"overlap_threshold must be in [0.1, 0.9], got {self.overlap_threshold}"
+            )
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert to dictionary for JSON serialization."""
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "PipelineConfig":
+        """Create PipelineConfig from dictionary.
+
+        Unknown keys are ignored for forward compatibility.
+        Missing keys use default values.
+
+        Args:
+            data: Dictionary with configuration values
+
+        Returns:
+            PipelineConfig instance with values from dict (or defaults)
+        """
+        # Define valid fields
+        valid_fields = {
+            "vad_threshold",
+            "min_speech_duration_ms",
+            "min_silence_duration_ms",
+            "min_silence_to_segment",
+            "min_speech_duration",
+            "max_segment_duration",
+            "inactivity_timeout",
+            "interim_interval",
+            "max_interim_duration",
+            "max_buffer_seconds",
+            "overlap_threshold",
+        }
+
+        # Filter to only known keys
+        filtered = {k: v for k, v in data.items() if k in valid_fields}
+
+        return cls(**filtered)

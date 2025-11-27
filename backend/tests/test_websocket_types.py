@@ -12,9 +12,11 @@ import pytest
 from src.websocket_types import (
     AudioChunk,
     ControlMessage,
+    ConfigurationMessage,
     TranscriptSegment,
     SpeakerUpdate,
     StatusUpdate,
+    ConfigurationAck,
     ClientMessage,
     ServerMessage,
     parse_client_message,
@@ -103,6 +105,74 @@ class TestControlMessage:
         assert data["type"] == "control"
         assert data["action"] == "stop_recording"
         assert data["params"] == {}
+
+
+class TestConfigurationMessage:
+    """Tests for ConfigurationMessage (client → server)."""
+
+    def test_create_configuration_message(self):
+        """ConfigurationMessage can be instantiated."""
+        msg = ConfigurationMessage(
+            type="configuration",
+            config={"vad_threshold": 0.7, "interim_interval": 1.0},
+            apply_immediately=True,
+        )
+        assert msg.type == "configuration"
+        assert msg.config["vad_threshold"] == 0.7
+        assert msg.apply_immediately is True
+
+    def test_configuration_message_to_dict(self):
+        """ConfigurationMessage serializes to dictionary."""
+        msg = ConfigurationMessage(
+            type="configuration",
+            config={"min_speech_duration": 0.8},
+            apply_immediately=False,
+        )
+        data = msg.to_dict()
+        assert data["type"] == "configuration"
+        assert data["config"]["min_speech_duration"] == 0.8
+        assert data["apply_immediately"] is False
+
+    def test_configuration_message_to_json(self):
+        """ConfigurationMessage serializes to JSON string."""
+        msg = ConfigurationMessage(
+            type="configuration",
+            config={"vad_threshold": 0.6},
+            apply_immediately=True,
+        )
+        json_str = msg.to_json()
+        parsed = json.loads(json_str)
+        assert parsed["type"] == "configuration"
+        assert parsed["config"]["vad_threshold"] == 0.6
+
+    def test_configuration_message_from_dict(self):
+        """ConfigurationMessage deserializes from dictionary."""
+        data = {
+            "type": "configuration",
+            "config": {"max_segment_duration": 10.0},
+            "apply_immediately": True,
+        }
+        msg = ConfigurationMessage.from_dict(data)
+        assert msg.config["max_segment_duration"] == 10.0
+        assert msg.apply_immediately is True
+
+    def test_configuration_message_from_dict_default_apply_immediately(self):
+        """ConfigurationMessage defaults apply_immediately to True."""
+        data = {
+            "type": "configuration",
+            "config": {"vad_threshold": 0.5},
+        }
+        msg = ConfigurationMessage.from_dict(data)
+        assert msg.apply_immediately is True
+
+    def test_configuration_message_empty_config(self):
+        """ConfigurationMessage accepts empty config (use all defaults)."""
+        msg = ConfigurationMessage(
+            type="configuration",
+            config={},
+            apply_immediately=True,
+        )
+        assert msg.config == {}
 
 
 class TestTranscriptSegment:
@@ -237,6 +307,58 @@ class TestStatusUpdate:
         assert data["message"] == "WebSocket connection established"
 
 
+class TestConfigurationAck:
+    """Tests for ConfigurationAck message (server → client)."""
+
+    def test_create_configuration_ack_success(self):
+        """ConfigurationAck can represent successful configuration."""
+        ack = ConfigurationAck(
+            type="configuration_ack",
+            success=True,
+            message="Configuration applied successfully",
+            config={"vad_threshold": 0.7},
+        )
+        assert ack.type == "configuration_ack"
+        assert ack.success is True
+        assert ack.config["vad_threshold"] == 0.7
+
+    def test_create_configuration_ack_failure(self):
+        """ConfigurationAck can represent failed configuration."""
+        ack = ConfigurationAck(
+            type="configuration_ack",
+            success=False,
+            message="Invalid vad_threshold: must be in [0, 1]",
+            config={},
+        )
+        assert ack.success is False
+        assert "Invalid" in ack.message
+
+    def test_configuration_ack_to_dict(self):
+        """ConfigurationAck serializes to dictionary."""
+        ack = ConfigurationAck(
+            type="configuration_ack",
+            success=True,
+            message="OK",
+            config={"interim_interval": 1.0},
+        )
+        data = ack.to_dict()
+        assert data["type"] == "configuration_ack"
+        assert data["success"] is True
+        assert data["config"]["interim_interval"] == 1.0
+
+    def test_configuration_ack_from_dict(self):
+        """ConfigurationAck deserializes from dictionary."""
+        data = {
+            "type": "configuration_ack",
+            "success": True,
+            "message": "Applied",
+            "config": {"vad_threshold": 0.5},
+        }
+        ack = ConfigurationAck.from_dict(data)
+        assert ack.success is True
+        assert ack.config["vad_threshold"] == 0.5
+
+
 class TestClientMessage:
     """Tests for ClientMessage union type parsing."""
 
@@ -262,6 +384,17 @@ class TestClientMessage:
         msg = parse_client_message(json_str)
         assert isinstance(msg, ControlMessage)
         assert msg.action == "start_recording"
+
+    def test_parse_configuration_message(self):
+        """parse_client_message handles ConfigurationMessage."""
+        json_str = json.dumps({
+            "type": "configuration",
+            "config": {"vad_threshold": 0.6},
+            "apply_immediately": True,
+        })
+        msg = parse_client_message(json_str)
+        assert isinstance(msg, ConfigurationMessage)
+        assert msg.config["vad_threshold"] == 0.6
 
     def test_parse_unknown_client_message_type(self):
         """parse_client_message rejects unknown types."""
@@ -313,6 +446,19 @@ class TestServerMessage:
         msg = parse_server_message(json_str)
         assert isinstance(msg, StatusUpdate)
         assert msg.status == "processing"
+
+    def test_parse_configuration_ack_message(self):
+        """parse_server_message handles ConfigurationAck."""
+        json_str = json.dumps({
+            "type": "configuration_ack",
+            "success": True,
+            "message": "Configuration applied",
+            "config": {"vad_threshold": 0.7},
+        })
+        msg = parse_server_message(json_str)
+        assert isinstance(msg, ConfigurationAck)
+        assert msg.success is True
+        assert msg.config["vad_threshold"] == 0.7
 
     def test_parse_unknown_server_message_type(self):
         """parse_server_message rejects unknown types."""
