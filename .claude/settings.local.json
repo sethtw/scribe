@@ -44,7 +44,9 @@
       "Bash(make test-frontend:*)",
       "Bash(make test-backend:*)",
       "Bash(dir:*)",
-      "Bash(docker-compose down:*)"
+      "Bash(docker-compose down:*)",
+      "Bash(make test:*)",
+      "Bash(timeout 120 bash:*)"
     ],
     "deny": [],
     "ask": []

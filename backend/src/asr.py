@@ -101,15 +101,19 @@ class WhisperASR:
             raise ValueError(f"Audio must be float32, got {audio.dtype}")
 
         # Prepare transcription parameters with optimizations from best practices
+        # Anti-hallucination tuning (2025-11-27):
+        # - compression_ratio_threshold: 2.4 → 1.8 (reject repetitive output more aggressively)
+        # - log_prob_threshold: -1.0 → -0.7 (reject low-confidence segments earlier)
+        # - no_speech_threshold: 0.6 → 0.65 (stricter silence detection)
         kwargs = {
             "beam_size": beam_size,
             "language": self.language,
             # Optimization parameters for streaming quality
             "word_timestamps": word_timestamps,
             "temperature": 0.0,  # Deterministic output, reduces hallucinations
-            "compression_ratio_threshold": 2.4,  # Filter hallucinated repetitions
-            "log_prob_threshold": -1.0,  # Skip very low confidence segments
-            "no_speech_threshold": 0.6,  # Confidence cutoff for no-speech
+            "compression_ratio_threshold": 1.8,  # Filter hallucinated repetitions (stricter)
+            "log_prob_threshold": -0.7,  # Skip low confidence segments (stricter)
+            "no_speech_threshold": 0.65,  # Confidence cutoff for no-speech (stricter)
             "condition_on_previous_text": True,  # Context continuity
         }
 
@@ -230,14 +234,15 @@ class WhisperASR:
         logger.info(f"Transcribing file: {audio_path}")
 
         # Faster-Whisper can transcribe files directly with optimizations
+        # Anti-hallucination tuning - same as transcribe()
         kwargs = {
             "beam_size": 5,
             "language": self.language,
             "word_timestamps": word_timestamps,
             "temperature": 0.0,
-            "compression_ratio_threshold": 2.4,
-            "log_prob_threshold": -1.0,
-            "no_speech_threshold": 0.6,
+            "compression_ratio_threshold": 1.8,  # Stricter
+            "log_prob_threshold": -0.7,  # Stricter
+            "no_speech_threshold": 0.65,  # Stricter
             "condition_on_previous_text": True,
         }
 

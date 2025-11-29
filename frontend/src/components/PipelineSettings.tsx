@@ -4,14 +4,39 @@
 
 import { useState, useCallback } from 'react';
 import { usePipelineConfigStore } from '../store/pipelineConfigStore';
-import type { PipelineConfig } from '../types/pipelineConfig';
+import type { PipelineConfig, ModelSize, DeviceType, ComputeType } from '../types/pipelineConfig';
 import {
   PIPELINE_CONFIG_RANGES,
   PIPELINE_CONFIG_LABELS,
   PIPELINE_CONFIG_DESCRIPTIONS,
+  VALID_MODEL_SIZES,
+  VALID_DEVICES,
+  VALID_COMPUTE_TYPES,
 } from '../types/pipelineConfig';
 import { PIPELINE_PRESETS, applyPreset } from '../config/pipelinePresets';
 import './PipelineSettings.css';
+
+// Human-readable labels for model options
+const MODEL_SIZE_LABELS: Record<ModelSize, string> = {
+  'tiny.en': 'Tiny (fastest, least accurate)',
+  'base.en': 'Base (recommended)',
+  'small.en': 'Small',
+  'medium.en': 'Medium',
+  'large-v2': 'Large v2',
+  'large-v3': 'Large v3 (most accurate, slowest)',
+};
+
+const DEVICE_LABELS: Record<DeviceType, string> = {
+  auto: 'Auto (detect)',
+  cuda: 'GPU (CUDA)',
+  cpu: 'CPU only',
+};
+
+const COMPUTE_TYPE_LABELS: Record<ComputeType, string> = {
+  int8: 'INT8 (fastest, recommended)',
+  float16: 'Float16 (GPU only)',
+  float32: 'Float32 (highest precision)',
+};
 
 interface PipelineSettingsProps {
   /** Called when user clicks Apply - should send config to backend */
@@ -205,6 +230,80 @@ export function PipelineSettings({
             <p className="pipeline-settings__preset-description">
               Choose a preset or adjust individual settings below
             </p>
+          </div>
+
+          {/* Model Configuration Section */}
+          <div className="pipeline-settings__section">
+            <h4 className="pipeline-settings__section-title">Model Configuration</h4>
+            <div className="pipeline-settings__select-group">
+              <label htmlFor="model-size" className="pipeline-settings__select-label">
+                {PIPELINE_CONFIG_LABELS.model_size}
+              </label>
+              <select
+                id="model-size"
+                className="pipeline-settings__select"
+                value={config.model_size}
+                onChange={(e) => updateConfig({ model_size: e.target.value as ModelSize })}
+                disabled={disabled}
+              >
+                {VALID_MODEL_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {MODEL_SIZE_LABELS[size]}
+                  </option>
+                ))}
+              </select>
+              {showDescriptions && (
+                <p className="pipeline-settings__select-description">
+                  {PIPELINE_CONFIG_DESCRIPTIONS.model_size}
+                </p>
+              )}
+            </div>
+            <div className="pipeline-settings__select-group">
+              <label htmlFor="device" className="pipeline-settings__select-label">
+                {PIPELINE_CONFIG_LABELS.device}
+              </label>
+              <select
+                id="device"
+                className="pipeline-settings__select"
+                value={config.device}
+                onChange={(e) => updateConfig({ device: e.target.value as DeviceType })}
+                disabled={disabled}
+              >
+                {VALID_DEVICES.map((device) => (
+                  <option key={device} value={device}>
+                    {DEVICE_LABELS[device]}
+                  </option>
+                ))}
+              </select>
+              {showDescriptions && (
+                <p className="pipeline-settings__select-description">
+                  {PIPELINE_CONFIG_DESCRIPTIONS.device}
+                </p>
+              )}
+            </div>
+            <div className="pipeline-settings__select-group">
+              <label htmlFor="compute-type" className="pipeline-settings__select-label">
+                {PIPELINE_CONFIG_LABELS.compute_type}
+              </label>
+              <select
+                id="compute-type"
+                className="pipeline-settings__select"
+                value={config.compute_type}
+                onChange={(e) => updateConfig({ compute_type: e.target.value as ComputeType })}
+                disabled={disabled}
+              >
+                {VALID_COMPUTE_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {COMPUTE_TYPE_LABELS[type]}
+                  </option>
+                ))}
+              </select>
+              {showDescriptions && (
+                <p className="pipeline-settings__select-description">
+                  {PIPELINE_CONFIG_DESCRIPTIONS.compute_type}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* VAD Section */}

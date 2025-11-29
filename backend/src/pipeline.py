@@ -14,12 +14,16 @@ from pathlib import Path
 import numpy as np
 import numpy.typing as npt
 
-from src.types import AlignedSegment, ModelInfo, PipelineConfig
+from src.types import AlignedSegment, ModelInfo, PipelineConfig, VALID_INFERENCE_MODES
 from src.config import Config
 from src.vad import SileroVAD
 from src.asr import WhisperASR
 from src.diarization import StreamingDiarizer
 from src.alignment import align_transcript_with_speakers, merge_adjacent_segments
+from src.telemetry import TelemetryCollector
+from src.telemetry_types import TelemetrySummary, PipelineMetrics, StageMetrics
+from src.local_agreement import LocalAgreementTracker
+from src.prompt_manager import PromptManager
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +50,7 @@ class InferencePipeline:
         config: Optional[Config] = None,
         enable_vad: bool = True,
         enable_diarization: bool = True,
+        enable_telemetry: bool = True,
     ):
         """Initialize the inference pipeline.
 
@@ -53,6 +58,7 @@ class InferencePipeline:
             config: Configuration object (None = use global Config)
             enable_vad: Whether to use VAD filtering
             enable_diarization: Whether to enable speaker diarization
+            enable_telemetry: Whether to collect performance telemetry
 
         Raises:
             RuntimeError: If model initialization fails
@@ -60,6 +66,10 @@ class InferencePipeline:
         self.config = config or Config
         self.enable_vad = enable_vad
         self.enable_diarization = enable_diarization
+        self._enable_telemetry = enable_telemetry
+
+        # Initialize telemetry collector
+        self.telemetry = TelemetryCollector(window_seconds=30.0)
 
         logger.info("Initializing inference pipeline...")
 
@@ -122,6 +132,42 @@ class InferencePipeline:
 
             # Session tracking
             self.session_time_seconds: float = 0.0
+
+            # Telemetry tracking
+            self._chunk_counter: int = 0  # Auto-incrementing chunk ID
+            self._current_chunk_context = None  # Current chunk being processed
+
+            # Sliding Window / Local Agreement components (Phase 3)
+            # Default to VAD-gated mode for backward compatibility
+            self.inference_mode: str = "vad_gated"
+            self.inference_step_seconds: float = 2.0  # Step interval for sliding window
+            self.transcription_window_seconds: float = 8.0  # Window size for transcription
+            self.min_window_seconds: float = 3.0  # Minimum window for initial output
+            self.context_retention_seconds: float = 2.0  # Context to keep after window
+            self.stability_margin_seconds: float = 1.0  # Safety margin for stability
+            self.min_hypotheses_for_stability: int = 2  # Min hypotheses for stable text
+
+            # Initialize Local Agreement tracker (for sliding_window mode)
+            self.local_agreement = LocalAgreementTracker(
+                min_hypotheses=self.min_hypotheses_for_stability,
+                max_hypotheses=5,
+                safety_margin_seconds=self.stability_margin_seconds,
+            )
+
+            # Initialize Prompt Manager (for sliding_window mode)
+            self.prompt_manager = PromptManager(max_tokens=224)
+
+            # Sliding window timing state
+            self.last_sliding_window_time: float = 0.0  # Time of last sliding window inference
+
+            # Track emitted stable segments to prevent re-emission
+            # This prevents frontend from receiving duplicate stable segments
+            self.last_emitted_stable_word_count: int = 0  # Word count of last emitted stable text
+
+            # Batch mode timing state
+            self.batch_size_seconds: float = 30.0  # Target batch size
+            self.batch_timeout_seconds: float = 35.0  # Timeout to flush partial batch
+            self.last_batch_time: float = 0.0  # Time of last batch transcription
 
             logger.info("Inference pipeline ready")
 
@@ -313,6 +359,14 @@ class InferencePipeline:
         num_samples = len(audio_float)
         chunk_duration = num_samples / 16000
 
+        # Start telemetry tracking for this chunk
+        if self._enable_telemetry:
+            self._chunk_counter += 1
+            self._current_chunk_context = self.telemetry.start_chunk(
+                chunk_id=self._chunk_counter,
+                received_at=time.time(),
+            )
+
         # Update session tracking
         self.session_sample_count += num_samples
         self.session_time_seconds += chunk_duration
@@ -330,12 +384,26 @@ class InferencePipeline:
                 self.last_transcribed_sample = self.buffer_start_sample
             logger.debug(f"Buffer overflow: dropped {excess} samples")
 
-        # Run VAD on recent audio to detect speech/silence
+        # Branch based on inference mode
         segments_to_return: List[AlignedSegment] = []
 
-        if self.vad is not None and len(self.audio_buffer) >= 8000:  # Need 0.5s min
-            # Check VAD on the new chunk
-            is_silence = self.vad.is_silence(audio_float, min_speech_duration_ms=100)
+        if self.inference_mode == "batch_30s":
+            # Batch 30s mode: optimal Whisper quality (30s latency)
+            segments_to_return = self._process_batch_30s(initial_prompt)
+        elif self.inference_mode == "sliding_window":
+            # Sliding Window mode: process every inference_step_seconds
+            time_since_last = self.session_time_seconds - self.last_sliding_window_time
+            if time_since_last >= self.inference_step_seconds:
+                segments_to_return = self._process_sliding_window(initial_prompt)
+                self.last_sliding_window_time = self.session_time_seconds
+        elif self.vad is not None and len(self.audio_buffer) >= 8000:  # VAD-gated mode (default)
+            # Check VAD on the new chunk (with telemetry)
+            if self._enable_telemetry and self._current_chunk_context:
+                with self.telemetry.measure_stage("vad", num_samples) as vad_metrics:
+                    is_silence = self.vad.is_silence(audio_float, min_speech_duration_ms=100)
+                self._current_chunk_context.add_stage(vad_metrics)
+            else:
+                is_silence = self.vad.is_silence(audio_float, min_speech_duration_ms=100)
 
             if not is_silence:
                 # Speech detected
@@ -423,6 +491,14 @@ class InferencePipeline:
 
                     self.last_speech_time = 0.0  # Reset to avoid repeated flush
 
+        # Finish telemetry tracking for this chunk
+        if self._enable_telemetry and self._current_chunk_context:
+            self.telemetry.finish_chunk(
+                self._current_chunk_context,
+                buffer_samples=len(self.audio_buffer),
+            )
+            self._current_chunk_context = None
+
         return segments_to_return
 
     def _transcribe_speech_segment(
@@ -431,6 +507,7 @@ class InferencePipeline:
         """Transcribe the current speech segment in the buffer.
 
         Only transcribes audio that hasn't been transcribed before (frame tracking).
+        Uses PromptManager for context carryover from previous transcriptions.
 
         Args:
             initial_prompt: Conditioning prompt for ASR
@@ -459,17 +536,34 @@ class InferencePipeline:
             logger.debug(f"Segment too short: {segment_duration:.2f}s")
             return []
 
+        # Note: Pre-ASR VAD check not needed here in VAD-gated mode because:
+        # 1. This method is only called after VAD detected speech in chunks
+        # 2. Inactivity timeout already has its own VAD verification (lines 473-483)
+        # The check is kept in _transcribe_interim where it catches hallucinations
+
+        # Get dynamic prompt with context carryover from previous transcriptions
+        dynamic_prompt = self.prompt_manager.get_prompt(base_prompt=initial_prompt)
+
         logger.info(f"Transcribing {segment_duration:.2f}s of audio (samples {start_sample}-{buffer_end_sample})")
 
         # Calculate timestamp offset relative to session start
         time_offset = start_sample / 16000
 
-        # Stage 1: Transcription
+        # Stage 1: Transcription (with telemetry)
+        num_samples_to_transcribe = len(audio_to_transcribe)
         try:
-            transcript_segments = self.asr.transcribe(
-                audio_to_transcribe,
-                initial_prompt=initial_prompt,
-            )
+            if self._enable_telemetry and self._current_chunk_context:
+                with self.telemetry.measure_stage("asr", num_samples_to_transcribe) as asr_metrics:
+                    transcript_segments = self.asr.transcribe(
+                        audio_to_transcribe,
+                        initial_prompt=dynamic_prompt,
+                    )
+                self._current_chunk_context.add_stage(asr_metrics)
+            else:
+                transcript_segments = self.asr.transcribe(
+                    audio_to_transcribe,
+                    initial_prompt=dynamic_prompt,
+                )
 
             if not transcript_segments:
                 logger.debug("ASR returned no segments")
@@ -483,13 +577,21 @@ class InferencePipeline:
             logger.error(f"ASR transcription failed: {e}")
             return []
 
-        # Stage 2: Diarization (if enabled)
+        # Stage 2: Diarization (if enabled, with telemetry)
         if self.enable_diarization and self.diarizer is not None:
             try:
-                speaker_segments = self.diarizer.process_chunk(
-                    audio_to_transcribe,
-                    sample_rate=16000,
-                )
+                if self._enable_telemetry and self._current_chunk_context:
+                    with self.telemetry.measure_stage("diarization", num_samples_to_transcribe) as diar_metrics:
+                        speaker_segments = self.diarizer.process_chunk(
+                            audio_to_transcribe,
+                            sample_rate=16000,
+                        )
+                    self._current_chunk_context.add_stage(diar_metrics)
+                else:
+                    speaker_segments = self.diarizer.process_chunk(
+                        audio_to_transcribe,
+                        sample_rate=16000,
+                    )
                 logger.debug(f"Diarizer detected {len(speaker_segments)} speaker segments")
             except Exception as e:
                 logger.error(f"Diarization failed: {e}")
@@ -497,13 +599,22 @@ class InferencePipeline:
         else:
             speaker_segments = []
 
-        # Stage 3: Alignment
+        # Stage 3: Alignment (with telemetry)
         try:
-            aligned = align_transcript_with_speakers(
-                transcript_segments,
-                speaker_segments,
-                overlap_threshold=self.config.OVERLAP_THRESHOLD,
-            )
+            if self._enable_telemetry and self._current_chunk_context:
+                with self.telemetry.measure_stage("alignment", num_samples_to_transcribe) as align_metrics:
+                    aligned = align_transcript_with_speakers(
+                        transcript_segments,
+                        speaker_segments,
+                        overlap_threshold=self.config.OVERLAP_THRESHOLD,
+                    )
+                self._current_chunk_context.add_stage(align_metrics)
+            else:
+                aligned = align_transcript_with_speakers(
+                    transcript_segments,
+                    speaker_segments,
+                    overlap_threshold=self.config.OVERLAP_THRESHOLD,
+                )
         except Exception as e:
             logger.error(f"Alignment failed: {e}")
             aligned = []
@@ -523,8 +634,21 @@ class InferencePipeline:
             for seg in aligned
         ]
 
+        # Post-ASR hallucination filter - apply to ALL segments (not just interim)
+        # This catches repetitions that Whisper's built-in filters missed
+        original_count = len(aligned)
+        aligned = [seg for seg in aligned if not self._detect_repetition(seg.text)]
+        if len(aligned) < original_count:
+            logger.info(f"Hallucination filter removed {original_count - len(aligned)} repetitive segment(s)")
+
         # Update frame tracking - mark these samples as transcribed
         self.last_transcribed_sample = buffer_end_sample
+
+        # Update prompt context for carryover (only for final transcriptions)
+        if is_final and aligned:
+            committed_text = " ".join(seg.text for seg in aligned)
+            self.prompt_manager.update_context(committed_text)
+            logger.debug(f"Updated prompt context with {len(committed_text)} chars")
 
         # Clear transcribed audio from buffer (keep small context)
         context_samples = int(0.2 * 16000)  # 200ms context
@@ -556,6 +680,38 @@ class InferencePipeline:
 
         return info
 
+    @property
+    def telemetry_enabled(self) -> bool:
+        """Whether telemetry collection is enabled."""
+        return self._enable_telemetry
+
+    def get_telemetry(self) -> TelemetrySummary:
+        """Get telemetry summary for recent chunks.
+
+        Returns:
+            TelemetrySummary with aggregated metrics and current model info
+        """
+        summary = self.telemetry.get_summary()
+
+        # Add current model info to the summary
+        model_info = self.asr.get_model_info()
+        summary.model_size = model_info.name
+        summary.device = model_info.device
+        summary.compute_type = model_info.compute_type
+
+        return summary
+
+    def get_recent_telemetry(self, n: int = 10) -> List[PipelineMetrics]:
+        """Get metrics for most recent chunks.
+
+        Args:
+            n: Number of recent chunks to return
+
+        Returns:
+            List of PipelineMetrics (oldest first)
+        """
+        return self.telemetry.get_recent_chunks(n)
+
     def reset(self) -> None:
         """Reset pipeline state (for streaming scenarios).
 
@@ -584,6 +740,26 @@ class InferencePipeline:
         # Reset interim tracking
         self.last_interim_time = 0.0
 
+        # Reset telemetry
+        self.telemetry.reset()
+        self._chunk_counter = 0
+        self._current_chunk_context = None
+
+        # Reset Local Agreement tracker
+        self.local_agreement.reset()
+
+        # Reset Prompt Manager
+        self.prompt_manager.reset()
+
+        # Reset sliding window timing
+        self.last_sliding_window_time = 0.0
+
+        # Reset emitted stable tracking
+        self.last_emitted_stable_word_count = 0
+
+        # Reset batch mode timing
+        self.last_batch_time = 0.0
+
         logger.info("Pipeline reset")
 
     def configure(
@@ -593,6 +769,8 @@ class InferencePipeline:
 
         Allows adjusting VAD threshold, timing parameters, and other settings
         without reinitializing the pipeline. Changes take effect immediately.
+
+        Model/device changes will trigger ASR reinitialization (may take a moment).
 
         Args:
             config: PipelineConfig instance or dictionary with config values
@@ -608,6 +786,26 @@ class InferencePipeline:
             config = PipelineConfig.from_dict(config)
 
         logger.info("Applying pipeline configuration...")
+
+        # Check if model configuration has changed
+        current_model_info = self.asr.get_model_info()
+        model_changed = (
+            config.model_size != current_model_info.name or
+            config.compute_type != current_model_info.compute_type or
+            (config.device != "auto" and config.device != current_model_info.device)
+        )
+
+        if model_changed:
+            logger.info(
+                f"Model configuration changed: "
+                f"{current_model_info.name}@{current_model_info.device} -> "
+                f"{config.model_size}@{config.device}"
+            )
+            self._reinitialize_asr(
+                model_size=config.model_size,
+                device=config.device,
+                compute_type=config.compute_type,
+            )
 
         # VAD configuration
         if self.vad is not None and self.enable_vad:
@@ -642,8 +840,86 @@ class InferencePipeline:
         Config.OVERLAP_THRESHOLD = config.overlap_threshold
         logger.debug(f"Overlap threshold: {config.overlap_threshold}")
 
+        # Sliding Window / Local Agreement configuration
+        self.inference_mode = config.inference_mode
+        self.inference_step_seconds = config.inference_step_seconds
+        self.transcription_window_seconds = config.transcription_window_seconds
+        self.min_window_seconds = config.min_window_seconds
+        self.context_retention_seconds = config.context_retention_seconds
+        self.stability_margin_seconds = config.stability_margin_seconds
+        self.min_hypotheses_for_stability = config.min_hypotheses_for_stability
+        logger.debug(
+            f"Inference mode: {config.inference_mode}, "
+            f"step={config.inference_step_seconds}s, "
+            f"window={config.transcription_window_seconds}s, "
+            f"min_window={config.min_window_seconds}s"
+        )
+
+        # Reconfigure Local Agreement tracker if parameters changed
+        if (
+            self.local_agreement.min_hypotheses != config.min_hypotheses_for_stability
+            or self.local_agreement.safety_margin_seconds != config.stability_margin_seconds
+        ):
+            self.local_agreement = LocalAgreementTracker(
+                min_hypotheses=config.min_hypotheses_for_stability,
+                max_hypotheses=5,
+                safety_margin_seconds=config.stability_margin_seconds,
+            )
+            logger.debug(
+                f"Local Agreement reconfigured: "
+                f"min_hypotheses={config.min_hypotheses_for_stability}, "
+                f"safety_margin={config.stability_margin_seconds}s"
+            )
+
         logger.info("Pipeline configuration applied")
         return self
+
+    def _reinitialize_asr(
+        self,
+        model_size: str,
+        device: str,
+        compute_type: str,
+    ) -> None:
+        """Reinitialize ASR module with new model configuration.
+
+        Args:
+            model_size: Whisper model size (e.g., "base.en", "small.en")
+            device: Compute device ("auto", "cuda", "cpu")
+            compute_type: Quantization type ("int8", "float16", "float32")
+
+        Raises:
+            RuntimeError: If ASR initialization fails
+        """
+        logger.info(f"Reinitializing ASR: model={model_size}, device={device}, compute={compute_type}")
+
+        # Resolve "auto" device - detect_device returns (device, compute_type) tuple
+        resolved_device = device
+        resolved_compute = compute_type
+        if device == "auto":
+            detected_device, detected_compute = Config.detect_device()
+            resolved_device = detected_device
+            # Only use detected compute type if user didn't explicitly specify one
+            if compute_type == "int8":  # default value
+                resolved_compute = detected_compute
+            logger.info(f"Auto-detected: device={resolved_device}, compute={resolved_compute}")
+
+        try:
+            # Create new ASR instance
+            new_asr = WhisperASR(
+                model_size=model_size,
+                device=resolved_device,
+                compute_type=resolved_compute,
+            )
+
+            # Replace old ASR (garbage collect old model)
+            del self.asr
+            self.asr = new_asr
+
+            logger.info(f"ASR reinitialized: {self.asr.get_model_info().to_dict()}")
+
+        except Exception as e:
+            logger.error(f"Failed to reinitialize ASR: {e}")
+            raise RuntimeError(f"ASR reinitialization failed: {e}") from e
 
     def _transcribe_interim(self, initial_prompt: str = "") -> List[AlignedSegment]:
         """Transcribe accumulated speech for interim update.
@@ -652,6 +928,7 @@ class InferencePipeline:
         - Transcribes only the last N seconds (max_interim_duration) for responsiveness
         - Does NOT update last_transcribed_sample (so final can re-transcribe)
         - Marks segments as is_final=False
+        - Uses PromptManager for context carryover (read-only, no updates)
 
         Args:
             initial_prompt: Conditioning prompt for ASR
@@ -679,18 +956,37 @@ class InferencePipeline:
             logger.debug(f"Interim segment too short: {segment_duration:.2f}s")
             return []
 
+        # Pre-ASR VAD check: Skip interim transcription if audio is pure silence
+        # This prevents Whisper from hallucinating on silent audio during interim updates
+        if self.vad is not None and self.enable_vad:
+            if self.vad.is_silence(audio_to_transcribe, min_speech_duration_ms=100):
+                logger.debug(f"Interim pre-ASR VAD: skipping {segment_duration:.2f}s of silence")
+                return []
+
+        # Get dynamic prompt with context carryover (read-only, no update for interim)
+        dynamic_prompt = self.prompt_manager.get_prompt(base_prompt=initial_prompt)
+
         logger.info(f"Interim transcribing {segment_duration:.2f}s of speech (last {self.max_interim_duration}s)")
 
         # Calculate timestamp offset - based on where we're actually starting in the buffer
         interim_start_sample = self.buffer_start_sample + interim_start_in_buffer
         time_offset = interim_start_sample / 16000
 
-        # Transcribe
+        # Transcribe (with telemetry)
+        num_samples_to_transcribe = len(audio_to_transcribe)
         try:
-            transcript_segments = self.asr.transcribe(
-                audio_to_transcribe,
-                initial_prompt=initial_prompt,
-            )
+            if self._enable_telemetry and self._current_chunk_context:
+                with self.telemetry.measure_stage("asr", num_samples_to_transcribe) as asr_metrics:
+                    transcript_segments = self.asr.transcribe(
+                        audio_to_transcribe,
+                        initial_prompt=dynamic_prompt,
+                    )
+                self._current_chunk_context.add_stage(asr_metrics)
+            else:
+                transcript_segments = self.asr.transcribe(
+                    audio_to_transcribe,
+                    initial_prompt=dynamic_prompt,
+                )
 
             if not transcript_segments:
                 logger.debug("ASR returned no segments for interim")
@@ -700,26 +996,43 @@ class InferencePipeline:
             logger.error(f"Interim ASR failed: {e}")
             return []
 
-        # Diarization (if enabled)
+        # Diarization (if enabled, with telemetry)
         if self.enable_diarization and self.diarizer is not None:
             try:
-                speaker_segments = self.diarizer.process_chunk(
-                    audio_to_transcribe,
-                    sample_rate=16000,
-                )
+                if self._enable_telemetry and self._current_chunk_context:
+                    with self.telemetry.measure_stage("diarization", num_samples_to_transcribe) as diar_metrics:
+                        speaker_segments = self.diarizer.process_chunk(
+                            audio_to_transcribe,
+                            sample_rate=16000,
+                        )
+                    self._current_chunk_context.add_stage(diar_metrics)
+                else:
+                    speaker_segments = self.diarizer.process_chunk(
+                        audio_to_transcribe,
+                        sample_rate=16000,
+                    )
             except Exception as e:
                 logger.error(f"Interim diarization failed: {e}")
                 speaker_segments = []
         else:
             speaker_segments = []
 
-        # Alignment
+        # Alignment (with telemetry)
         try:
-            aligned = align_transcript_with_speakers(
-                transcript_segments,
-                speaker_segments,
-                overlap_threshold=self.config.OVERLAP_THRESHOLD,
-            )
+            if self._enable_telemetry and self._current_chunk_context:
+                with self.telemetry.measure_stage("alignment", num_samples_to_transcribe) as align_metrics:
+                    aligned = align_transcript_with_speakers(
+                        transcript_segments,
+                        speaker_segments,
+                        overlap_threshold=self.config.OVERLAP_THRESHOLD,
+                    )
+                self._current_chunk_context.add_stage(align_metrics)
+            else:
+                aligned = align_transcript_with_speakers(
+                    transcript_segments,
+                    speaker_segments,
+                    overlap_threshold=self.config.OVERLAP_THRESHOLD,
+                )
         except Exception as e:
             logger.error(f"Interim alignment failed: {e}")
             aligned = []
@@ -742,11 +1055,34 @@ class InferencePipeline:
         logger.info(f"Interim produced {len(aligned)} segments")
         return aligned
 
+    # Common Whisper hallucination patterns - phrases it generates on silence/noise
+    HALLUCINATION_PATTERNS = [
+        "thank you for watching",
+        "thanks for watching",
+        "subscribe to my channel",
+        "like and subscribe",
+        "see you in the next",
+        "see you next time",
+        "goodbye everyone",
+        "thank you very much",
+        "please subscribe",
+        "don't forget to subscribe",
+        "leave a comment",
+        "check out my",
+        "follow me on",
+        "support the channel",
+        "patreon",
+        "sponsored by",
+    ]
+
     def _detect_repetition(self, text: str, threshold: float = 0.25) -> bool:
         """Detect hallucinated repetitions in transcription.
 
         Whisper sometimes hallucinates repeated phrases when audio is unclear.
         This method detects such patterns with aggressive filtering.
+
+        Also catches common YouTube-style hallucinations that Whisper generates
+        when trained on web data.
 
         Args:
             text: Transcribed text to check
@@ -758,8 +1094,16 @@ class InferencePipeline:
         if not text or len(text) < 10:
             return False
 
+        text_lower = text.lower()
+
+        # Check for common Whisper hallucination patterns
+        for pattern in self.HALLUCINATION_PATTERNS:
+            if pattern in text_lower:
+                logger.info(f"Detected hallucination pattern: '{pattern}' in '{text[:50]}...'")
+                return True
+
         # Split into words
-        words = text.lower().split()
+        words = text_lower.split()
         if len(words) < 3:
             return False
 
@@ -807,3 +1151,382 @@ class InferencePipeline:
                     return True
 
         return False
+
+    def _process_sliding_window(self, initial_prompt: str = "") -> List[AlignedSegment]:
+        """Process audio using sliding window with Local Agreement for stability.
+
+        Unlike VAD-gated mode, this mode:
+        - Transcribes every inference_step_seconds (e.g., 2s)
+        - Uses a fixed transcription_window_seconds (e.g., 8s)
+        - Compares consecutive hypotheses for stability (Local Agreement)
+        - Uses PromptManager for recursive prompt engineering
+        - Returns segments marked as "stable" or "tentative"
+
+        Args:
+            initial_prompt: Base conditioning prompt for ASR (D&D vocabulary)
+
+        Returns:
+            List of AlignedSegment with stability field set
+        """
+        # Progressive window: start with min_window_seconds, grow to transcription_window_seconds
+        min_samples = int(self.min_window_seconds * 16000)
+        max_samples = int(self.transcription_window_seconds * 16000)
+
+        if len(self.audio_buffer) < min_samples:
+            # Not enough audio yet - wait for minimum window
+            return []
+
+        # Use progressive window: all available audio up to max window
+        window_samples = min(len(self.audio_buffer), max_samples)
+        audio_to_transcribe = self.audio_buffer[-window_samples:]
+        segment_duration = len(audio_to_transcribe) / 16000
+
+        # Get the dynamic prompt from PromptManager
+        dynamic_prompt = self.prompt_manager.get_prompt(base_prompt=initial_prompt)
+
+        logger.info(
+            f"Sliding window transcription: {segment_duration:.2f}s window, "
+            f"prompt: '{dynamic_prompt[:50]}...'" if len(dynamic_prompt) > 50 else f"prompt: '{dynamic_prompt}'"
+        )
+
+        # Calculate timestamp offset (window start relative to session)
+        window_start_sample = self.buffer_start_sample + len(self.audio_buffer) - window_samples
+        time_offset = window_start_sample / 16000
+
+        # Stage 1: Transcription with word-level timestamps
+        num_samples = len(audio_to_transcribe)
+        try:
+            if self._enable_telemetry and self._current_chunk_context:
+                with self.telemetry.measure_stage("asr", num_samples) as asr_metrics:
+                    transcript_segments = self.asr.transcribe(
+                        audio_to_transcribe,
+                        initial_prompt=dynamic_prompt,
+                        word_timestamps=True,
+                    )
+                self._current_chunk_context.add_stage(asr_metrics)
+            else:
+                transcript_segments = self.asr.transcribe(
+                    audio_to_transcribe,
+                    initial_prompt=dynamic_prompt,
+                    word_timestamps=True,
+                )
+
+            if not transcript_segments:
+                logger.debug("ASR returned no segments for sliding window")
+                return []
+
+        except Exception as e:
+            logger.error(f"Sliding window ASR failed: {e}")
+            return []
+
+        # Extract words with timing for Local Agreement
+        # Combine all segment text and extract words
+        all_text = " ".join(seg.text for seg in transcript_segments)
+        all_words = []
+        for seg in transcript_segments:
+            if hasattr(seg, 'words') and seg.words:
+                for w in seg.words:
+                    all_words.append({
+                        "word": w.word if hasattr(w, 'word') else str(w),
+                        "start": w.start if hasattr(w, 'start') else seg.start,
+                        "end": w.end if hasattr(w, 'end') else seg.end,
+                    })
+            else:
+                # Fallback: split text and distribute timing
+                words = seg.text.split()
+                if words:
+                    word_duration = (seg.end - seg.start) / len(words)
+                    for i, word in enumerate(words):
+                        all_words.append({
+                            "word": word,
+                            "start": seg.start + i * word_duration,
+                            "end": seg.start + (i + 1) * word_duration,
+                        })
+
+        # Calculate hypothesis end time (relative to window)
+        hypothesis_end = segment_duration
+
+        # Add hypothesis to Local Agreement tracker
+        self.local_agreement.add_hypothesis(
+            text=all_text,
+            words=all_words,
+            end_time=hypothesis_end,
+        )
+
+        # Get stable and tentative portions
+        stable_text, stable_end = self.local_agreement.get_stable_prefix()
+        tentative_text = self.local_agreement.get_tentative_suffix()
+
+        # Update PromptManager with newly stable text
+        if stable_text and stable_text != self.local_agreement.committed_text:
+            # Commit the new stable portion
+            self.local_agreement.commit(stable_text)
+            self.prompt_manager.update_context(stable_text)
+            logger.info(f"Committed stable text: '{stable_text}'")
+
+        # Stage 2: Diarization (if enabled)
+        if self.enable_diarization and self.diarizer is not None:
+            try:
+                if self._enable_telemetry and self._current_chunk_context:
+                    with self.telemetry.measure_stage("diarization", num_samples) as diar_metrics:
+                        speaker_segments = self.diarizer.process_chunk(
+                            audio_to_transcribe,
+                            sample_rate=16000,
+                        )
+                    self._current_chunk_context.add_stage(diar_metrics)
+                else:
+                    speaker_segments = self.diarizer.process_chunk(
+                        audio_to_transcribe,
+                        sample_rate=16000,
+                    )
+            except Exception as e:
+                logger.error(f"Sliding window diarization failed: {e}")
+                speaker_segments = []
+        else:
+            speaker_segments = []
+
+        # Stage 3: Alignment
+        try:
+            if self._enable_telemetry and self._current_chunk_context:
+                with self.telemetry.measure_stage("alignment", num_samples) as align_metrics:
+                    aligned = align_transcript_with_speakers(
+                        transcript_segments,
+                        speaker_segments,
+                        overlap_threshold=self.config.OVERLAP_THRESHOLD,
+                    )
+                self._current_chunk_context.add_stage(align_metrics)
+            else:
+                aligned = align_transcript_with_speakers(
+                    transcript_segments,
+                    speaker_segments,
+                    overlap_threshold=self.config.OVERLAP_THRESHOLD,
+                )
+        except Exception as e:
+            logger.error(f"Sliding window alignment failed: {e}")
+            aligned = []
+
+        # Determine stability for each segment based on word position
+        # Key insight: Only emit NEW stable segments, not already-emitted ones
+        stable_word_count = len(stable_text.split()) if stable_text else 0
+        result_segments: List[AlignedSegment] = []
+        current_word_offset = 0
+
+        for seg in aligned:
+            # Count words in this segment
+            seg_words = seg.text.split()
+            seg_word_count = len(seg_words)
+
+            # Determine stability based on word position
+            if current_word_offset + seg_word_count <= stable_word_count:
+                # Entire segment is within stable portion
+                stability = "stable"
+            elif current_word_offset >= stable_word_count:
+                # Entire segment is in tentative portion
+                stability = "tentative"
+            else:
+                # Mixed - mark as tentative (conservative)
+                stability = "tentative"
+
+            # CRITICAL FIX: Skip segments that were already emitted as stable
+            # Only emit:
+            # - NEW stable segments (words beyond last_emitted_stable_word_count)
+            # - ALL tentative segments (they're expected to update in place)
+            segment_end_word = current_word_offset + seg_word_count
+            should_emit = True
+
+            if stability == "stable":
+                # Skip if this segment is entirely within already-emitted stable text
+                if segment_end_word <= self.last_emitted_stable_word_count:
+                    should_emit = False
+                    logger.debug(f"Skipping already-emitted stable segment: '{seg.text[:30]}...'")
+
+            current_word_offset += seg_word_count
+
+            if not should_emit:
+                continue
+
+            # Clamp and offset timestamps
+            max_segment_end = segment_duration
+            result_segments.append(
+                AlignedSegment(
+                    start=time_offset + max(0, seg.start),
+                    end=time_offset + min(seg.end, max_segment_end),
+                    text=seg.text,
+                    speaker_id=seg.speaker_id,
+                    confidence=seg.confidence,
+                    is_final=(stability == "stable"),
+                    stability=stability,
+                )
+            )
+
+        # Update tracking: remember how many stable words we've emitted
+        if stable_word_count > self.last_emitted_stable_word_count:
+            self.last_emitted_stable_word_count = stable_word_count
+            logger.debug(f"Updated last_emitted_stable_word_count to {stable_word_count}")
+
+        # Manage buffer - keep context_retention_seconds for overlap
+        context_samples = int(self.context_retention_seconds * 16000)
+        if len(self.audio_buffer) > window_samples + context_samples:
+            # Remove audio older than window + context
+            samples_to_remove = len(self.audio_buffer) - window_samples - context_samples
+            self.audio_buffer = self.audio_buffer[samples_to_remove:]
+            self.buffer_start_sample += samples_to_remove
+
+        logger.info(
+            f"Sliding window produced {len(result_segments)} segments "
+            f"(stable: '{stable_text[:30]}...' tentative: '{tentative_text[:30]}...')"
+            if stable_text or tentative_text else
+            f"Sliding window produced {len(result_segments)} segments (no stability yet)"
+        )
+
+        return result_segments
+
+    def _process_batch_30s(self, initial_prompt: str = "") -> List[AlignedSegment]:
+        """Process audio using 30-second batches for optimal Whisper accuracy.
+
+        This mode provides the highest quality transcription by using Whisper's
+        designed 30-second input window. No interim updates, no stability tracking,
+        no deduplication - just clean single-pass transcription.
+
+        Use this mode to:
+        1. Establish quality baseline (what Whisper can achieve)
+        2. Diagnose streaming issues (if batch is accurate but streaming isn't,
+           the problem is in streaming logic)
+
+        Args:
+            initial_prompt: Base conditioning prompt for ASR (D&D vocabulary)
+
+        Returns:
+            List of AlignedSegment (all marked stable/final)
+        """
+        batch_samples = int(self.batch_size_seconds * 16000)
+        buffer_duration = len(self.audio_buffer) / 16000
+
+        # Wait for 30 seconds OR timeout
+        time_since_last_batch = self.session_time_seconds - self.last_batch_time
+
+        should_transcribe = False
+        if len(self.audio_buffer) >= batch_samples:
+            # Have full 30s batch
+            should_transcribe = True
+            logger.info(f"Batch mode: 30s batch ready ({buffer_duration:.2f}s)")
+        elif time_since_last_batch >= self.batch_timeout_seconds and len(self.audio_buffer) > 0:
+            # Timeout - flush partial batch
+            should_transcribe = True
+            logger.info(f"Batch mode: timeout flush ({buffer_duration:.2f}s after {time_since_last_batch:.1f}s)")
+
+        if not should_transcribe:
+            return []
+
+        # Get audio to transcribe (up to 30s)
+        audio_to_transcribe = self.audio_buffer[:batch_samples] if len(self.audio_buffer) >= batch_samples else self.audio_buffer
+        segment_duration = len(audio_to_transcribe) / 16000
+
+        # Calculate timestamp offset
+        window_start_sample = self.buffer_start_sample
+        time_offset = window_start_sample / 16000
+
+        # Get prompt with context carryover
+        dynamic_prompt = self.prompt_manager.get_prompt(base_prompt=initial_prompt)
+
+        logger.info(f"Batch 30s: transcribing {segment_duration:.2f}s (optimal Whisper window)")
+
+        # Stage 1: Transcription (single-pass, no interim)
+        num_samples = len(audio_to_transcribe)
+        try:
+            if self._enable_telemetry and self._current_chunk_context:
+                with self.telemetry.measure_stage("asr", num_samples) as asr_metrics:
+                    transcript_segments = self.asr.transcribe(
+                        audio_to_transcribe,
+                        initial_prompt=dynamic_prompt,
+                    )
+                self._current_chunk_context.add_stage(asr_metrics)
+            else:
+                transcript_segments = self.asr.transcribe(
+                    audio_to_transcribe,
+                    initial_prompt=dynamic_prompt,
+                )
+
+            if not transcript_segments:
+                logger.debug("Batch 30s: ASR returned no segments")
+                # Clear buffer and update timing
+                self.audio_buffer = np.array([], dtype=np.float32)
+                self.buffer_start_sample = self.session_sample_count
+                self.last_batch_time = self.session_time_seconds
+                return []
+
+        except Exception as e:
+            logger.error(f"Batch 30s: ASR failed: {e}")
+            return []
+
+        # Stage 2: Diarization (if enabled)
+        if self.enable_diarization and self.diarizer is not None:
+            try:
+                if self._enable_telemetry and self._current_chunk_context:
+                    with self.telemetry.measure_stage("diarization", num_samples) as diar_metrics:
+                        speaker_segments = self.diarizer.process_chunk(
+                            audio_to_transcribe,
+                            sample_rate=16000,
+                        )
+                    self._current_chunk_context.add_stage(diar_metrics)
+                else:
+                    speaker_segments = self.diarizer.process_chunk(
+                        audio_to_transcribe,
+                        sample_rate=16000,
+                    )
+            except Exception as e:
+                logger.error(f"Batch 30s: diarization failed: {e}")
+                speaker_segments = []
+        else:
+            speaker_segments = []
+
+        # Stage 3: Alignment
+        try:
+            if self._enable_telemetry and self._current_chunk_context:
+                with self.telemetry.measure_stage("alignment", num_samples) as align_metrics:
+                    aligned = align_transcript_with_speakers(
+                        transcript_segments,
+                        speaker_segments,
+                        overlap_threshold=self.config.OVERLAP_THRESHOLD,
+                    )
+                self._current_chunk_context.add_stage(align_metrics)
+            else:
+                aligned = align_transcript_with_speakers(
+                    transcript_segments,
+                    speaker_segments,
+                    overlap_threshold=self.config.OVERLAP_THRESHOLD,
+                )
+        except Exception as e:
+            logger.error(f"Batch 30s: alignment failed: {e}")
+            aligned = []
+
+        # Adjust timestamps and mark all as stable/final
+        max_segment_end = segment_duration
+        result_segments = [
+            AlignedSegment(
+                start=time_offset + max(0, seg.start),
+                end=time_offset + min(seg.end, max_segment_end),
+                text=seg.text,
+                speaker_id=seg.speaker_id,
+                confidence=seg.confidence,
+                is_final=True,
+                stability="stable",
+            )
+            for seg in aligned
+        ]
+
+        # Update prompt context for carryover
+        if result_segments:
+            committed_text = " ".join(seg.text for seg in result_segments)
+            self.prompt_manager.update_context(committed_text)
+
+        # Clear processed audio from buffer
+        samples_to_remove = len(audio_to_transcribe)
+        self.audio_buffer = self.audio_buffer[samples_to_remove:]
+        self.buffer_start_sample += samples_to_remove
+
+        # Update batch timing
+        self.last_batch_time = self.session_time_seconds
+
+        logger.info(f"Batch 30s produced {len(result_segments)} segments (all stable)")
+        return result_segments

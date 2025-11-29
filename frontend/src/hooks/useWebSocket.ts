@@ -8,13 +8,15 @@
  */
 
 import { useEffect, useRef, useCallback } from 'react';
-import { TranscriptionWebSocket, type TranscriptSegment, type ConfigurationAck } from '../lib/websocketClient';
+import { TranscriptionWebSocket, type TranscriptSegment, type ConfigurationAck, type TelemetryUpdateMsg } from '../lib/websocketClient';
 import { useTranscriptStore } from '../store/transcriptStore';
 import { useAudioStore } from '../store/audioStore';
 import { usePipelineConfigStore } from '../store/pipelineConfigStore';
+import { useTelemetryStore } from '../store/telemetryStore';
 import { isHallucination } from '../utils/silenceGate';
 import type { AlignedSegment } from '../types/transcript';
 import type { PipelineConfig } from '../types/pipelineConfig';
+import type { TelemetryUpdate, TelemetrySummary, StageMetrics } from '../types/telemetry';
 
 // Use environment variable for WebSocket URL (Docker-aware)
 // Fallback to localhost:8000 for local development
@@ -40,6 +42,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   const setLastAck = usePipelineConfigStore((state) => state.setLastAck);
   const getConfigForBackend = usePipelineConfigStore((state) => state.getConfigForBackend);
   const currentConfig = usePipelineConfigStore((state) => state.config);
+  const updateTelemetry = useTelemetryStore((state) => state.updateFromServer);
 
   // Store callbacks in refs to avoid stale closures and unnecessary effect re-runs
   const addFinalSegmentRef = useRef(addFinalSegment);
@@ -49,6 +52,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   const setLastAckRef = useRef(setLastAck);
   const getConfigForBackendRef = useRef(getConfigForBackend);
   const currentConfigRef = useRef(currentConfig);
+  const updateTelemetryRef = useRef(updateTelemetry);
 
   // Keep refs updated
   addFinalSegmentRef.current = addFinalSegment;
@@ -58,6 +62,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   setLastAckRef.current = setLastAck;
   getConfigForBackendRef.current = getConfigForBackend;
   currentConfigRef.current = currentConfig;
+  updateTelemetryRef.current = updateTelemetry;
 
   // Initialize WebSocket connection
   useEffect(() => {
@@ -181,12 +186,25 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
       });
     };
 
+    // Telemetry update handler - converts raw message to typed TelemetryUpdate
+    const handleTelemetry = (msg: TelemetryUpdateMsg) => {
+      // Convert the raw message to typed TelemetryUpdate
+      const update: TelemetryUpdate = {
+        type: 'telemetry_update',
+        timestamp: msg.timestamp,
+        summary: msg.summary as TelemetrySummary,
+        recent_stages: msg.recent_stages as StageMetrics[][],
+      };
+      updateTelemetryRef.current(update);
+    };
+
     // Create WebSocket connection
     const ws = new TranscriptionWebSocket(url, {
       onTranscript: handleTranscript,
       onSpeakerUpdate: handleSpeakerUpdate,
       onStatus: handleStatus,
       onConfigurationAck: handleConfigurationAck,
+      onTelemetry: handleTelemetry,
       onError: handleError,
       onConnectionChange: handleConnectionChange,
       reconnectInterval: autoReconnect ? 1000 : undefined,

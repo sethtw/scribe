@@ -75,34 +75,61 @@ export const useTranscriptStore = create<TranscriptStore>()(
 
           const segmentStart = segment.start;
           const segmentEnd = segment.end;
+          const incomingStability = segment.stability || 'stable';
 
-          // Source-of-truth approach:
-          // Backend is authoritative. When a new segment arrives, it REPLACES
-          // any existing segments that overlap with its time range.
-          // This prevents duplication and ensures the latest transcription wins.
+          // Stability-aware replacement logic:
+          // - STABLE segments are NEVER replaced once added (they're committed)
+          // - TENTATIVE segments can be replaced by any new segment
+          // - New STABLE segments just append (no overlap replacement)
 
-          // Find segments that DON'T overlap with the new segment (keep these)
-          const nonOverlapping = state.confirmedSegments.filter(
+          // Separate existing segments into stable (protected) and tentative (replaceable)
+          const stableSegments = state.confirmedSegments.filter(
+            (existing) => existing.stability === 'stable'
+          );
+          const tentativeSegments = state.confirmedSegments.filter(
+            (existing) => existing.stability !== 'stable'
+          );
+
+          // Check for overlap with stable segments - if overlap with stable, skip this segment
+          // (stable text should never change, so don't add duplicate overlapping content)
+          const overlapsWithStable = stableSegments.some((existing) =>
+            rangesOverlap(existing.start, existing.end, segmentStart, segmentEnd)
+          );
+
+          if (overlapsWithStable && incomingStability === 'stable') {
+            // New stable segment overlaps with existing stable - likely a duplicate, skip it
+            console.log('[Stability] Skipping duplicate stable segment:', {
+              start: segmentStart.toFixed(2),
+              end: segmentEnd.toFixed(2),
+              text: incomingText.slice(0, 50),
+            });
+            return state;
+          }
+
+          // For tentative segments: replace any overlapping tentative segments
+          const nonOverlappingTentative = tentativeSegments.filter(
             (existing) => !rangesOverlap(existing.start, existing.end, segmentStart, segmentEnd)
           );
 
-          const overlappingCount = state.confirmedSegments.length - nonOverlapping.length;
+          const replacedCount = tentativeSegments.length - nonOverlappingTentative.length;
 
-          if (overlappingCount > 0) {
-            console.log('[Source-of-Truth] Replacing', overlappingCount, 'overlapping segment(s):', {
-              newSegment: { start: segmentStart.toFixed(2), end: segmentEnd.toFixed(2) },
+          if (replacedCount > 0) {
+            console.log('[Stability] Replacing', replacedCount, 'tentative segment(s):', {
+              newSegment: { start: segmentStart.toFixed(2), end: segmentEnd.toFixed(2), stability: incomingStability },
               text: incomingText.slice(0, 50),
             });
           } else {
             console.log('[Transcript] Adding segment:', {
               start: segmentStart.toFixed(2),
               end: segmentEnd.toFixed(2),
+              stability: incomingStability,
               text: incomingText.slice(0, 50),
             });
           }
 
-          // Add new segment and sort by start time to maintain order
-          const updatedSegments = [...nonOverlapping, segment].sort((a, b) => a.start - b.start);
+          // Combine: all stable segments + non-overlapping tentative + new segment
+          const updatedSegments = [...stableSegments, ...nonOverlappingTentative, segment]
+            .sort((a, b) => a.start - b.start);
 
           return {
             confirmedSegments: updatedSegments,

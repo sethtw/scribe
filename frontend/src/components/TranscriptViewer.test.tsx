@@ -696,6 +696,122 @@ describe('TranscriptViewer', () => {
     });
   });
 
+  describe('Stability Styling (Sliding Window Mode)', () => {
+    it('should render stable text without tentative class', () => {
+      act(() => {
+        useTranscriptStore.setState({
+          confirmedSegments: [
+            {
+              start: 0.0,
+              end: 2.5,
+              text: 'Stable text',
+              speaker_id: 'speaker_0',
+              confidence: 0.95,
+              is_overlap: false,
+              is_final: true,
+              stability: 'stable',
+            },
+          ],
+          interimSegment: null,
+          speakerMap: {},
+          isConnected: true,
+        });
+      });
+
+      render(<TranscriptViewer />);
+
+      const textSpan = screen.getByText('Stable text').closest('.text-span');
+      expect(textSpan).toHaveClass('final');
+      expect(textSpan).not.toHaveClass('tentative');
+      expect(textSpan).toHaveAttribute('data-stability', 'stable');
+    });
+
+    it('should render tentative text with tentative class', () => {
+      act(() => {
+        useTranscriptStore.setState({
+          confirmedSegments: [
+            {
+              start: 0.0,
+              end: 2.5,
+              text: 'Tentative text',
+              speaker_id: 'speaker_0',
+              confidence: 0.95,
+              is_overlap: false,
+              is_final: true,
+              stability: 'tentative',
+            },
+          ],
+          interimSegment: null,
+          speakerMap: {},
+          isConnected: true,
+        });
+      });
+
+      render(<TranscriptViewer />);
+
+      const textSpan = screen.getByText('Tentative text').closest('.text-span');
+      expect(textSpan).toHaveClass('final');
+      expect(textSpan).toHaveClass('tentative');
+      expect(textSpan).toHaveAttribute('data-stability', 'tentative');
+    });
+
+    it('should render segments without stability as standard (no tentative class)', () => {
+      act(() => {
+        useTranscriptStore.setState({
+          confirmedSegments: [
+            {
+              start: 0.0,
+              end: 2.5,
+              text: 'No stability field',
+              speaker_id: 'speaker_0',
+              confidence: 0.95,
+              is_overlap: false,
+              is_final: true,
+              // No stability field - VAD-gated mode
+            },
+          ],
+          interimSegment: null,
+          speakerMap: {},
+          isConnected: true,
+        });
+      });
+
+      render(<TranscriptViewer />);
+
+      const textSpan = screen.getByText('No stability field').closest('.text-span');
+      expect(textSpan).toHaveClass('final');
+      expect(textSpan).not.toHaveClass('tentative');
+    });
+
+    it('should combine tentative and interim classes for tentative interim text', () => {
+      act(() => {
+        useTranscriptStore.setState({
+          confirmedSegments: [],
+          interimSegment: {
+            start: 0.0,
+            end: 2.5,
+            text: 'Tentative interim',
+            speaker_id: 'speaker_0',
+            confidence: 0.75,
+            is_overlap: false,
+            is_final: false,
+            stability: 'tentative',
+          },
+          speakerMap: {},
+          isConnected: true,
+        });
+      });
+
+      render(<TranscriptViewer />);
+
+      const textStream = screen.getByTestId('segment-text');
+      const interimSpan = textStream.querySelector('.text-span.interim');
+      expect(interimSpan).toBeInTheDocument();
+      expect(interimSpan).toHaveClass('tentative');
+      expect(interimSpan).toHaveAttribute('data-stability', 'tentative');
+    });
+  });
+
   describe('Speaker Rail', () => {
     it('should display speaker avatar with initial', () => {
       act(() => {

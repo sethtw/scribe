@@ -248,12 +248,21 @@ export function TranscriptViewer() {
             {block.segments.map((segment, segIndex) => {
               const isInterim = !segment.is_final;
               const isLastSegment = isLastBlock && segIndex === block.segments.length - 1;
+              const isTentative = segment.stability === 'tentative';
+
+              // Build class name: final/interim + optional tentative
+              const classNames = [
+                'text-span',
+                isInterim ? 'interim' : 'final',
+                isTentative ? 'tentative' : '',
+              ].filter(Boolean).join(' ');
 
               return (
                 <span
                   key={segIndex}
-                  className={`text-span ${isInterim ? 'interim' : 'final'}`}
+                  className={classNames}
                   data-interim={isInterim}
+                  data-stability={segment.stability}
                 >
                   {isInterim ? (
                     <TypewriterText text={segment.text} enabled={isLastSegment} />

@@ -17,6 +17,7 @@ from src.websocket_types import (
     SpeakerUpdate,
     StatusUpdate,
     ConfigurationAck,
+    TelemetryUpdate,
     ClientMessage,
     ServerMessage,
     parse_client_message,
@@ -359,6 +360,85 @@ class TestConfigurationAck:
         assert ack.config["vad_threshold"] == 0.5
 
 
+class TestTelemetryUpdate:
+    """Tests for TelemetryUpdate message (server → client)."""
+
+    def test_create_telemetry_update(self):
+        """TelemetryUpdate can be instantiated."""
+        update = TelemetryUpdate(
+            type="telemetry_update",
+            timestamp=1234567890.0,
+            summary={
+                "window_seconds": 30.0,
+                "chunks_processed": 100,
+                "avg_queue_wait_ms": 5.0,
+                "avg_processing_ms": 150.0,
+                "real_time_factor": 0.3,
+            },
+            recent_stages=[
+                [{"stage": "vad", "duration_ms": 10.0}, {"stage": "asr", "duration_ms": 100.0}],
+            ],
+        )
+        assert update.type == "telemetry_update"
+        assert update.timestamp == 1234567890.0
+        assert update.summary["chunks_processed"] == 100
+        assert len(update.recent_stages) == 1
+
+    def test_telemetry_update_to_dict(self):
+        """TelemetryUpdate serializes to dictionary."""
+        update = TelemetryUpdate(
+            type="telemetry_update",
+            timestamp=1234567890.0,
+            summary={"real_time_factor": 0.25},
+            recent_stages=[],
+        )
+        data = update.to_dict()
+        assert data["type"] == "telemetry_update"
+        assert data["timestamp"] == 1234567890.0
+        assert data["summary"]["real_time_factor"] == 0.25
+
+    def test_telemetry_update_to_json(self):
+        """TelemetryUpdate serializes to JSON string."""
+        update = TelemetryUpdate(
+            type="telemetry_update",
+            timestamp=1234567890.0,
+            summary={"chunks_processed": 50},
+            recent_stages=[],
+        )
+        json_str = update.to_json()
+        parsed = json.loads(json_str)
+        assert parsed["type"] == "telemetry_update"
+        assert parsed["summary"]["chunks_processed"] == 50
+
+    def test_telemetry_update_from_dict(self):
+        """TelemetryUpdate deserializes from dictionary."""
+        data = {
+            "type": "telemetry_update",
+            "timestamp": 1234567890.0,
+            "summary": {
+                "window_seconds": 30.0,
+                "avg_processing_ms": 200.0,
+            },
+            "recent_stages": [
+                [{"stage": "asr", "duration_ms": 150.0}],
+            ],
+        }
+        update = TelemetryUpdate.from_dict(data)
+        assert update.timestamp == 1234567890.0
+        assert update.summary["avg_processing_ms"] == 200.0
+        assert len(update.recent_stages) == 1
+
+    def test_telemetry_update_from_dict_defaults(self):
+        """TelemetryUpdate handles missing optional fields."""
+        data = {
+            "type": "telemetry_update",
+            "timestamp": 1234567890.0,
+        }
+        update = TelemetryUpdate.from_dict(data)
+        assert update.summary == {}
+        assert update.recent_stages == []
+
+
 class TestClientMessage:
     """Tests for ClientMessage union type parsing."""
 
@@ -459,6 +539,19 @@ class TestServerMessage:
         assert isinstance(msg, ConfigurationAck)
         assert msg.success is True
         assert msg.config["vad_threshold"] == 0.7
+
+    def test_parse_telemetry_update_message(self):
+        """parse_server_message handles TelemetryUpdate."""
+        json_str = json.dumps({
+            "type": "telemetry_update",
+            "timestamp": 1234567890.0,
+            "summary": {"chunks_processed": 100, "real_time_factor": 0.3},
+            "recent_stages": [],
+        })
+        msg = parse_server_message(json_str)
+        assert isinstance(msg, TelemetryUpdate)
+        assert msg.timestamp == 1234567890.0
+        assert msg.summary["chunks_processed"] == 100
 
     def test_parse_unknown_server_message_type(self):
         """parse_server_message rejects unknown types."""

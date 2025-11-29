@@ -18,12 +18,149 @@ export interface PipelinePreset {
 
 /**
  * Available pipeline presets
+ *
+ * Performance presets are based on telemetry analysis (2025-11-27):
+ * - All configurations achieved real-time (RTF < 0.42)
+ * - cuda_base achieved RTF 0.356 (fastest)
+ * - cpu_base achieved RTF 0.373 (viable real-time)
+ * - quality_responsive captured 11% more words (419 vs 378)
+ * - ASR is 98.5% of processing time (primary bottleneck)
  */
 export const PIPELINE_PRESETS: PipelinePreset[] = [
+  // === Batch Mode (Diagnostic & Quality Baseline) ===
+  {
+    id: 'batch-30s',
+    name: 'Batch 30s (Quality Baseline)',
+    description: 'Optimal Whisper accuracy. Accumulates 30s before transcription. High latency but best quality. Use to diagnose streaming issues.',
+    config: {
+      inference_mode: 'batch_30s',
+      model_size: 'base.en',
+      device: 'auto',
+      compute_type: 'int8',
+      max_buffer_seconds: 35, // Allow 30s + 5s buffer
+    },
+  },
+  // === Performance Presets (based on telemetry analysis) ===
+  {
+    id: 'gpu-quality',
+    name: 'GPU Quality (Recommended)',
+    description: 'Best quality with GPU. 11% more words captured. RTF 0.42. Recommended for D&D sessions.',
+    config: {
+      model_size: 'base.en',
+      device: 'cuda',
+      compute_type: 'int8',
+      vad_threshold: 0.35,
+      min_speech_duration_ms: 150,
+      min_silence_duration_ms: 150,
+      speech_pad_ms: 50,
+      interim_interval: 1.0,
+      max_interim_duration: 4.0,
+      min_silence_to_segment: 0.4,
+      max_segment_duration: 8.0,
+      inactivity_timeout: 2.0,
+    },
+  },
+  {
+    id: 'max-performance',
+    name: 'Maximum Performance',
+    description: 'Fastest GPU processing. RTF 0.36. Best for low-latency needs.',
+    config: {
+      model_size: 'base.en',
+      device: 'cuda',
+      compute_type: 'int8',
+      vad_threshold: 0.5,
+      min_speech_duration_ms: 250,
+      min_silence_duration_ms: 200,
+      speech_pad_ms: 30,
+    },
+  },
+  {
+    id: 'cpu-optimized',
+    name: 'CPU Optimized',
+    description: 'Best CPU-only performance. RTF 0.37. For systems without GPU.',
+    config: {
+      model_size: 'base.en',
+      device: 'cpu',
+      compute_type: 'int8',
+      vad_threshold: 0.5,
+      min_speech_duration_ms: 250,
+      min_silence_duration_ms: 200,
+      speech_pad_ms: 30,
+    },
+  },
+  {
+    id: 'cpu-quality',
+    name: 'CPU Quality',
+    description: 'Quality-focused CPU processing. More words captured, still real-time.',
+    config: {
+      model_size: 'base.en',
+      device: 'cpu',
+      compute_type: 'int8',
+      vad_threshold: 0.35,
+      min_speech_duration_ms: 150,
+      min_silence_duration_ms: 150,
+      speech_pad_ms: 50,
+      interim_interval: 1.0,
+      max_interim_duration: 4.0,
+      min_silence_to_segment: 0.4,
+      max_segment_duration: 8.0,
+      inactivity_timeout: 2.0,
+    },
+  },
+  {
+    id: 'lightweight',
+    name: 'Lightweight',
+    description: 'Small model for limited resources. Faster but less accurate.',
+    config: {
+      model_size: 'small.en',
+      device: 'auto',
+      compute_type: 'int8',
+      vad_threshold: 0.5,
+      min_speech_duration_ms: 250,
+      min_silence_duration_ms: 200,
+      speech_pad_ms: 30,
+    },
+  },
+  // === Sliding Window Mode (Experimental) ===
+  {
+    id: 'sliding-window',
+    name: 'Sliding Window (Experimental)',
+    description: 'Continuous transcription with stability detection. Fast initial output (3s). Reduces word flipping.',
+    config: {
+      inference_mode: 'sliding_window',
+      inference_step_seconds: 2.0,
+      transcription_window_seconds: 8.0,
+      min_window_seconds: 3.0,
+      context_retention_seconds: 2.0,
+      stability_margin_seconds: 1.0,
+      min_hypotheses_for_stability: 2,
+      model_size: 'base.en',
+      device: 'auto',
+      compute_type: 'int8',
+    },
+  },
+  {
+    id: 'sliding-window-quality',
+    name: 'Sliding Window Quality',
+    description: 'Higher accuracy sliding window. More context (5s min window) for stable text output.',
+    config: {
+      inference_mode: 'sliding_window',
+      inference_step_seconds: 2.0,
+      transcription_window_seconds: 10.0,
+      min_window_seconds: 5.0,
+      context_retention_seconds: 3.0,
+      stability_margin_seconds: 1.5,
+      min_hypotheses_for_stability: 3,
+      model_size: 'base.en',
+      device: 'auto',
+      compute_type: 'int8',
+    },
+  },
+  // === Timing/Behavior Presets ===
   {
     id: 'quality-responsive',
     name: 'Quality Responsive',
-    description: 'Optimal balance of quality and responsiveness (recommended)',
+    description: 'Optimal balance of quality and responsiveness',
     config: {
       interim_interval: 1.0,
       max_interim_duration: 4.0,
@@ -138,5 +275,6 @@ export function applyPreset(presetId: string): Required<PipelineConfig> {
 
 /**
  * Get default preset ID
+ * GPU Quality is recommended based on performance telemetry analysis
  */
-export const DEFAULT_PRESET_ID = 'quality-responsive';
+export const DEFAULT_PRESET_ID = 'gpu-quality';

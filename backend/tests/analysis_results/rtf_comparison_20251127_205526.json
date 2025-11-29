@@ -1,0 +1,28 @@
+{
+  "vad_gated": {
+    "rtf": 0.995,
+    "processing_time": 16.6,
+    "audio_duration": 16.69,
+    "segments": 16,
+    "words": 182,
+    "text_preview": "I'm only going to end up with a lot of going to end up with a lot of gold. So in order for that of gold. So in order for that gold to be interesting and you that goal to be interesting and useful for ..."
+  },
+  "sliding_window": {
+    "rtf": 0.37,
+    "processing_time": 6.18,
+    "audio_duration": 16.69,
+    "segments": 10,
+    "words": 158,
+    "stable_segments": 0,
+    "tentative_segments": 10,
+    "text_preview": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend So in order for that goal to be interesti..."
+  },
+  "summary": {
+    "rtf_difference": -0.625,
+    "rtf_pct_change": -62.8,
+    "word_difference": -24,
+    "word_pct_change": -13.2,
+    "both_realtime": true,
+    "timestamp": "2025-11-27T20:55:26.632350"
+  }
+}

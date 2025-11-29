@@ -21,6 +21,8 @@ from typing import Any, AsyncGenerator
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
+import time
+
 from .websocket_types import (
     AudioChunk,
     ControlMessage,
@@ -28,6 +30,7 @@ from .websocket_types import (
     StatusUpdate,
     TranscriptSegment,
     ConfigurationAck,
+    TelemetryUpdate,
     parse_client_message,
 )
 from .pipeline import InferencePipeline
@@ -45,17 +48,25 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     Manages startup and shutdown tasks for the WebSocket server.
     """
-    # Startup: Launch audio processor background task
+    # Startup: Launch background tasks
     logger.info("Starting audio processor background task...")
-    task = asyncio.create_task(audio_processor_task())
+    audio_task = asyncio.create_task(audio_processor_task())
+
+    logger.info("Starting telemetry broadcast background task...")
+    telemetry_task = asyncio.create_task(telemetry_broadcast_task())
 
     yield
 
-    # Shutdown: Cancel background task
-    logger.info("Shutting down audio processor...")
-    task.cancel()
+    # Shutdown: Cancel background tasks
+    logger.info("Shutting down background tasks...")
+    audio_task.cancel()
+    telemetry_task.cancel()
     try:
-        await task
+        await audio_task
+    except asyncio.CancelledError:
+        pass
+    try:
+        await telemetry_task
     except asyncio.CancelledError:
         pass
 
@@ -357,6 +368,61 @@ async def audio_processor_task() -> None:
             await asyncio.sleep(1)  # Brief pause before retry
 
 
+async def telemetry_broadcast_task(interval_seconds: float = 5.0) -> None:
+    """
+    Background task that periodically broadcasts telemetry to connected clients.
+
+    Sends TelemetryUpdate messages containing performance metrics summary
+    and recent stage breakdowns for real-time monitoring.
+
+    Args:
+        interval_seconds: How often to broadcast telemetry (default 5s)
+    """
+    global pipeline
+
+    logger.info(f"Telemetry broadcast task started (interval: {interval_seconds}s)")
+
+    while True:
+        try:
+            await asyncio.sleep(interval_seconds)
+
+            # Only broadcast if pipeline is initialized and clients are connected
+            if pipeline is None or len(manager.active_connections) == 0:
+                continue
+
+            # Get telemetry summary from pipeline
+            summary = pipeline.get_telemetry()
+
+            # Get recent chunk metrics for stage breakdown
+            recent_chunks = pipeline.get_recent_telemetry(n=5)
+            recent_stages = []
+            for chunk in recent_chunks:
+                stages = [stage.to_dict() for stage in chunk.stages]
+                recent_stages.append(stages)
+
+            # Create telemetry update message
+            telemetry_msg = TelemetryUpdate(
+                type="telemetry_update",
+                timestamp=time.time(),
+                summary=summary.to_dict(),
+                recent_stages=recent_stages,
+            )
+
+            # Broadcast to all connected clients
+            await manager.broadcast(telemetry_msg.to_dict())
+            logger.debug(
+                f"Telemetry broadcast: RTF={summary.real_time_factor:.2f}, "
+                f"chunks={summary.chunks_processed}"
+            )
+
+        except asyncio.CancelledError:
+            logger.info("Telemetry broadcast task cancelled")
+            raise
+        except Exception as e:
+            logger.error(f"Error in telemetry broadcast task: {e}")
+            await asyncio.sleep(1)  # Brief pause before retry
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
     """
@@ -462,16 +528,29 @@ async def root() -> dict[str, str]:
 @app.get("/health")
 async def health() -> dict[str, Any]:
     """
-    Health check endpoint with connection stats.
+    Health check endpoint with connection stats and telemetry.
 
     Returns:
-        Dictionary with server status and active connection count
+        Dictionary with server status, connections, and telemetry summary
     """
-    return {
+    response = {
         "status": "healthy",
         "active_connections": len(manager.active_connections),
         "audio_queue_size": audio_queue.qsize(),
     }
+
+    # Include telemetry if pipeline is initialized
+    if pipeline is not None:
+        summary = pipeline.get_telemetry()
+        response["telemetry"] = {
+            "chunks_processed": summary.chunks_processed,
+            "real_time_factor": summary.real_time_factor,
+            "avg_processing_ms": summary.avg_processing_ms,
+            "avg_queue_wait_ms": summary.avg_queue_wait_ms,
+            "error_count": summary.error_count,
+        }
+
+    return response
 
 
 if __name__ == "__main__":

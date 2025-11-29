@@ -8,6 +8,7 @@ import { AudioCapture } from './components/AudioCapture';
 import { AudioLevelMeter } from './components/AudioLevelMeter';
 import { GainControls } from './components/GainControls';
 import { PipelineSettings } from './components/PipelineSettings';
+import { TelemetryPanel } from './components/TelemetryPanel';
 import { TranscriptViewer } from './components/TranscriptViewer';
 import { useAudioStore } from './store/audioStore';
 import { useTranscriptStore } from './store/transcriptStore';
@@ -88,6 +89,10 @@ function App() {
               isConnected={isConnected}
               defaultExpanded={false}
             />
+          </section>
+
+          <section className="control-section">
+            <TelemetryPanel defaultExpanded={false} />
           </section>
         </div>
 

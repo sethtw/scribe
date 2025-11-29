@@ -989,11 +989,29 @@ class ThresholdAnalyzer:
 def find_sample_audio() -> Optional[Path]:
     """Find the sample audio file in multiple possible locations.
 
+    Prefers sample_speech_2min.mp3 (actual D&D game session) over sample_speech.mp3
+    (YouTuber sample) for more representative testing.
+
     Returns:
         Path to sample audio, or None if not found
     """
-    # Possible locations
-    candidates = [
+    # Priority 1: New 2-minute D&D session sample (more representative)
+    candidates_2min = [
+        # Docker mount location
+        Path("/app/test_audio/sample_speech_2min.mp3"),
+        # Local development (relative to test file)
+        Path(__file__).parent.parent.parent / "frontend" / "public" / "sample_speech_2min.mp3",
+        # Backend tests directory (for manual copy)
+        Path(__file__).parent / "test_audio" / "sample_speech_2min.mp3",
+    ]
+
+    for path in candidates_2min:
+        if path.exists():
+            print(f"Using new D&D session sample: {path}")
+            return path
+
+    # Fallback: Original sample (for backwards compatibility)
+    candidates_original = [
         # Docker mount location
         Path("/app/test_audio/sample_speech.mp3"),
         # Local development (relative to test file)
@@ -1002,8 +1020,9 @@ def find_sample_audio() -> Optional[Path]:
         Path(__file__).parent / "test_audio" / "sample_speech.mp3",
     ]
 
-    for path in candidates:
+    for path in candidates_original:
         if path.exists():
+            print(f"Using original sample (fallback): {path}")
             return path
 
     return None

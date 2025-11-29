@@ -1,0 +1,3569 @@
+{
+  "metadata": {
+    "audio_file": "/app/test_audio/sample_speech.mp3",
+    "audio_duration": 16.69,
+    "chunk_duration_ms": 500,
+    "diarization_enabled": false,
+    "timestamp": "20251127_171752"
+  },
+  "results": {
+    "baseline_quality_responsive": {
+      "config_name": "baseline_quality_responsive",
+      "config_description": "Baseline: quality_responsive (single config)",
+      "config_values": {
+        "vad_threshold": 0.5,
+        "min_speech_duration_ms": 250,
+        "min_silence_duration_ms": 200,
+        "min_silence_to_segment": 0.4,
+        "min_speech_duration": 0.5,
+        "max_segment_duration": 8.0,
+        "inactivity_timeout": 2.0,
+        "interim_interval": 1.0,
+        "max_interim_duration": 4.0,
+        "max_buffer_seconds": 30,
+        "overlap_threshold": 0.3
+      },
+      "run_duration_seconds": 12.499536752700806,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 16,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 0.9333333333333333,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 2.98,
+            "word_count": 13,
+            "confidence": 0.750230759560435,
+            "text": "going to end up with a lot of gold, so in order for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 3.94,
+            "word_count": 18,
+            "confidence": 0.7771341985619671,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 5.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7884134857347619,
+            "text": "lot of gold. So in order for that gold to be interesting and useful for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7988249122308828,
+            "text": "So in order for that gold to be interesting and useful for players, you have",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 3.9399999999999995,
+            "word_count": 15,
+            "confidence": 0.7418394230988238,
+            "text": "gold to be interesting and useful for players, you have to make sure they have",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.0,
+            "audio_duration": 1.12,
+            "word_count": 3,
+            "confidence": 0.4929219789968947,
+            "text": "spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 2.1800000000000006,
+            "word_count": 8,
+            "confidence": 0.6260191480322291,
+            "text": "spend it meaningfully, just like in real life.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 14,
+            "confidence": 0.7083286559243327,
+            "text": "Spend it meaningfully just like in real life you can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 17,
+            "confidence": 0.6873702972023206,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 13.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 19,
+            "confidence": 0.8034026070674436,
+            "text": "Just like in real life, you can reach a level of wealth where you don't really have to work.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 1.4800000000000004,
+            "word_count": 7,
+            "confidence": 0.7604860643084351,
+            "text": "You can reach a level of wealth",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 2.119999999999999,
+            "word_count": 9,
+            "confidence": 0.7604860643084351,
+            "text": "where you don't really have to work for anything,",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 0.14000000000000057,
+            "word_count": 2,
+            "confidence": 0.7604860643084351,
+            "text": "which makes...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 16,
+            "confidence": 0.7332032165500222,
+            "text": "wealth, where you don't really have to work for anything, which makes for a super bore.",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 4,
+        "total_word_count": 65,
+        "avg_segment_duration": 3.99,
+        "avg_confidence": 0.8061127343497418,
+        "segments": [
+          {
+            "session_time": 8.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 8.0,
+            "start_time": 5.18,
+            "end_time": 7.98,
+            "duration": 2.8000000000000007,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "players, you have to make sure they have opportunities to spend.",
+            "word_count": 11
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 8.0,
+            "end_time": 12.52,
+            "duration": 4.52,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't really",
+            "word_count": 18
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 12.52,
+            "end_time": 15.98,
+            "duration": 3.460000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "have to work for anything, which makes for a super boring game. As you're f-",
+            "word_count": 15
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend. it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work for anything, which makes for a super boring game. As you're f-"
+    },
+    "phased_fast_start_to_quality_mode_5s": {
+      "config_name": "phased_fast_start_to_quality_mode_5s",
+      "config_description": "fast_start -> quality_mode at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.2,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.75,
+          "max_interim_duration": 2.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.4,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 8.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 4.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 16.284141063690186,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 16,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 0.9333333333333333,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.98,
+            "word_count": 7,
+            "confidence": 0.6810762678561088,
+            "text": "lot of gold so in order for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 1.96,
+            "word_count": 9,
+            "confidence": 0.7631792469243354,
+            "text": "So in order for that goal to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 5.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7884134857347619,
+            "text": "lot of gold. So in order for that gold to be interesting and useful for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7988249122308828,
+            "text": "So in order for that gold to be interesting and useful for players, you have",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 3.9399999999999995,
+            "word_count": 15,
+            "confidence": 0.7418394230988238,
+            "text": "gold to be interesting and useful for players, you have to make sure they have",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.0,
+            "audio_duration": 1.12,
+            "word_count": 3,
+            "confidence": 0.4929219789968947,
+            "text": "spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 2.1800000000000006,
+            "word_count": 8,
+            "confidence": 0.6260191480322291,
+            "text": "spend it meaningfully, just like in real life.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 14,
+            "confidence": 0.7083286559243327,
+            "text": "Spend it meaningfully just like in real life you can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 17,
+            "confidence": 0.6873702972023206,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 13.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 19,
+            "confidence": 0.8034026070674436,
+            "text": "Just like in real life, you can reach a level of wealth where you don't really have to work.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 1.4800000000000004,
+            "word_count": 7,
+            "confidence": 0.7604860643084351,
+            "text": "You can reach a level of wealth",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 2.119999999999999,
+            "word_count": 9,
+            "confidence": 0.7604860643084351,
+            "text": "where you don't really have to work for anything,",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 0.14000000000000057,
+            "word_count": 2,
+            "confidence": 0.7604860643084351,
+            "text": "which makes...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 16,
+            "confidence": 0.7332032165500222,
+            "text": "wealth, where you don't really have to work for anything, which makes for a super bore.",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 4,
+        "total_word_count": 65,
+        "avg_segment_duration": 3.99,
+        "avg_confidence": 0.8061127343497418,
+        "segments": [
+          {
+            "session_time": 8.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 8.0,
+            "start_time": 5.18,
+            "end_time": 7.98,
+            "duration": 2.8000000000000007,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "players, you have to make sure they have opportunities to spend.",
+            "word_count": 11
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 8.0,
+            "end_time": 12.52,
+            "duration": 4.52,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't really",
+            "word_count": 18
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 12.52,
+            "end_time": 15.98,
+            "duration": 3.460000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "have to work for anything, which makes for a super boring game. As you're f-",
+            "word_count": 15
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend. it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work for anything, which makes for a super boring game. As you're f-"
+    },
+    "phased_fast_start_to_high_quality_5s": {
+      "config_name": "phased_fast_start_to_high_quality_5s",
+      "config_description": "fast_start -> high_quality at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.2,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.75,
+          "max_interim_duration": 2.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.5,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 10.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.5,
+          "max_interim_duration": 5.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 8.468257188796997,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 14,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 1.1538461538461537,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.98,
+            "word_count": 7,
+            "confidence": 0.6810762678561088,
+            "text": "lot of gold so in order for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 1.96,
+            "word_count": 9,
+            "confidence": 0.7631792469243354,
+            "text": "So in order for that goal to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 5.5,
+            "audio_duration": 4.86,
+            "word_count": 20,
+            "confidence": 0.7522915300697195,
+            "text": "end up with a lot of gold. So in order for that gold to be interesting and useful for players.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 4.98,
+            "word_count": 21,
+            "confidence": 0.8114710978598114,
+            "text": "So in order for that gold to be interesting and useful for players you have to make sure they have a",
+            "has_repetition": false
+          },
+          {
+            "session_time": 8.5,
+            "audio_duration": 4.42,
+            "word_count": 15,
+            "confidence": 0.7535706001004526,
+            "text": "be interesting and useful for players, you have to make sure they have opportunities to",
+            "has_repetition": false
+          },
+          {
+            "session_time": 8.5,
+            "audio_duration": 0.5600000000000005,
+            "word_count": 3,
+            "confidence": 0.4080070663914823,
+            "text": "bend it knee.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.5,
+            "audio_duration": 1.5999999999999996,
+            "word_count": 8,
+            "confidence": 0.6800159472528272,
+            "text": "If you can reach a level of wealth.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 13.0,
+            "audio_duration": 3.1799999999999997,
+            "word_count": 15,
+            "confidence": 0.7722860700473604,
+            "text": "if you can reach a level of wealth where you don't really have to work.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.5,
+            "audio_duration": 4.6,
+            "word_count": 21,
+            "confidence": 0.81049321480651,
+            "text": "If you can reach a level of wealth where you don't really have to work for anything which makes for a",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 4.18,
+            "word_count": 16,
+            "confidence": 0.7024097023153049,
+            "text": "wealth, where you don't really have to work for anything, which makes for a super boring",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 0.40000000000000036,
+            "word_count": 1,
+            "confidence": 0.7024097023153049,
+            "text": "game.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 0.3200000000000003,
+            "word_count": 3,
+            "confidence": 0.7024097023153049,
+            "text": "As you're f-",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 2,
+        "total_word_count": 39,
+        "avg_segment_duration": 4.99,
+        "avg_confidence": 0.8424859247617563,
+        "segments": [
+          {
+            "session_time": 10.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8424859247617563,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 10.0,
+            "start_time": 5.18,
+            "end_time": 9.98,
+            "duration": 4.800000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.8424859247617563,
+            "text": "players, you have to make sure they have opportunities to spend it meaningfully, just like in real life.",
+            "word_count": 18
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend it meaningfully, just like in real life."
+    },
+    "phased_fast_start_to_max_accuracy_5s": {
+      "config_name": "phased_fast_start_to_max_accuracy_5s",
+      "config_description": "fast_start -> max_accuracy at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.2,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.75,
+          "max_interim_duration": 2.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.5,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 12.0,
+          "inactivity_timeout": 2.5,
+          "interim_interval": 2.0,
+          "max_interim_duration": 6.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 7.082698345184326,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 11,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 1.5,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.98,
+            "word_count": 7,
+            "confidence": 0.6810762678561088,
+            "text": "lot of gold so in order for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 1.96,
+            "word_count": 9,
+            "confidence": 0.7631792469243354,
+            "text": "So in order for that goal to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 5.18,
+            "word_count": 21,
+            "confidence": 0.7478747602229819,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 0.8000000000000007,
+            "word_count": 3,
+            "confidence": 0.7478747602229819,
+            "text": "players, you have...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 8.0,
+            "audio_duration": 5.98,
+            "word_count": 23,
+            "confidence": 0.8336425166891437,
+            "text": "So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 4.960000000000001,
+            "word_count": 16,
+            "confidence": 0.7934174117393766,
+            "text": "and useful for players, you have to make sure they have opportunities to spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 0.6600000000000001,
+            "word_count": 5,
+            "confidence": 0.7934174117393766,
+            "text": "Just like in real life.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 2.1799999999999997,
+            "word_count": 10,
+            "confidence": 0.6782360109363323,
+            "text": "I don't really have to work for anything, which makes...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 4.18,
+            "word_count": 17,
+            "confidence": 0.7549994621769316,
+            "text": "I don't really have to work for anything, which makes for a super boring game, as you're",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 3,
+        "total_word_count": 49,
+        "avg_segment_duration": 3.9933333333333336,
+        "avg_confidence": 0.8595164267845862,
+        "segments": [
+          {
+            "session_time": 12.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8595164267845862,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 12.0,
+            "start_time": 5.18,
+            "end_time": 9.74,
+            "duration": 4.5600000000000005,
+            "speaker_id": "unknown",
+            "confidence": 0.8595164267845862,
+            "text": "players, you have to make sure they have opportunities to spend it meaningfully. Just like in real",
+            "word_count": 17
+          },
+          {
+            "session_time": 12.0,
+            "start_time": 9.74,
+            "end_time": 11.98,
+            "duration": 2.24,
+            "speaker_id": "unknown",
+            "confidence": 0.8595164267845862,
+            "text": "life, you can reach a level of wealth where you don't...",
+            "word_count": 11
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend it meaningfully. Just like in real life, you can reach a level of wealth where you don't..."
+    },
+    "phased_fast_start_to_long_context_5s": {
+      "config_name": "phased_fast_start_to_long_context_5s",
+      "config_description": "fast_start -> long_context at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.2,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.75,
+          "max_interim_duration": 2.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.4,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 8.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.5,
+          "max_interim_duration": 6.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 8.132635116577148,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 13,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 1.2083333333333333,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.98,
+            "word_count": 7,
+            "confidence": 0.6810762678561088,
+            "text": "lot of gold so in order for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 1.96,
+            "word_count": 9,
+            "confidence": 0.7631792469243354,
+            "text": "So in order for that goal to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 5.5,
+            "audio_duration": 5.36,
+            "word_count": 22,
+            "confidence": 0.792266692600134,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players,",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 4.18,
+            "word_count": 15,
+            "confidence": 0.7659841654360134,
+            "text": "lot of gold. So in order for that gold to be interesting and useful for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 1.8000000000000007,
+            "word_count": 9,
+            "confidence": 0.7659841654360134,
+            "text": "players, you have to make sure they have a",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.5,
+            "audio_duration": 1.6800000000000006,
+            "word_count": 6,
+            "confidence": 0.5233056239847772,
+            "text": "spend it meaningfully, just like in",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 14,
+            "confidence": 0.7083286559243327,
+            "text": "Spend it meaningfully just like in real life you can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.5,
+            "audio_duration": 4.660000000000001,
+            "word_count": 19,
+            "confidence": 0.7760715595147861,
+            "text": "Spend it meaningfully just like in real life you can reach a level of wealth where you don't really",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 5.98,
+            "word_count": 25,
+            "confidence": 0.827811367760082,
+            "text": "It meaningfully just like in real life you can reach a level of wealth where you don't really have to work for anything which makes",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.5,
+            "audio_duration": 4.120000000000001,
+            "word_count": 18,
+            "confidence": 0.7902914103740808,
+            "text": "real life, you can reach a level of wealth where you don't really have to work for anything",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.5,
+            "audio_duration": 1.8599999999999994,
+            "word_count": 7,
+            "confidence": 0.7902914103740808,
+            "text": "which makes for a super boring game.",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 4,
+        "total_word_count": 65,
+        "avg_segment_duration": 3.99,
+        "avg_confidence": 0.8061127343497418,
+        "segments": [
+          {
+            "session_time": 8.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 8.0,
+            "start_time": 5.18,
+            "end_time": 7.98,
+            "duration": 2.8000000000000007,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "players, you have to make sure they have opportunities to spend.",
+            "word_count": 11
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 8.0,
+            "end_time": 12.52,
+            "duration": 4.52,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't really",
+            "word_count": 18
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 12.52,
+            "end_time": 15.98,
+            "duration": 3.460000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "have to work for anything, which makes for a super boring game. As you're f-",
+            "word_count": 15
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend. it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work for anything, which makes for a super boring game. As you're f-"
+    },
+    "phased_ultra_fast_to_quality_mode_5s": {
+      "config_name": "phased_ultra_fast_to_quality_mode_5s",
+      "config_description": "ultra_fast -> quality_mode at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.15,
+          "min_speech_duration": 0.2,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.5,
+          "max_interim_duration": 1.5,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.4,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 8.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 4.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 11.980685710906982,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 20,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 0.7368421052631579,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 1.5,
+            "audio_duration": 1.48,
+            "word_count": 9,
+            "confidence": 0.6122298710305338,
+            "text": "I'm really going to end up with a lot.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.48,
+            "word_count": 7,
+            "confidence": 0.704857864392892,
+            "text": "end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.5,
+            "audio_duration": 1.04,
+            "word_count": 4,
+            "confidence": 0.5240018576111046,
+            "text": "a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.48,
+            "word_count": 7,
+            "confidence": 0.5323815982672434,
+            "text": "of gold. So in order for that.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.5,
+            "audio_duration": 1.48,
+            "word_count": 8,
+            "confidence": 0.6866482131695152,
+            "text": "So in order for that gold to be...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 1.42,
+            "word_count": 9,
+            "confidence": 0.6355239797726943,
+            "text": "So in order for that goal to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.5,
+            "audio_duration": 1.4800000000000004,
+            "word_count": 6,
+            "confidence": 0.47925051204830615,
+            "text": "That gold to be interesting, and...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 5.5,
+            "audio_duration": 3.8599999999999994,
+            "word_count": 15,
+            "confidence": 0.757237441919464,
+            "text": "of gold. So in order for that gold to be interesting and useful for players.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.5,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 18,
+            "confidence": 0.7787003383759113,
+            "text": "So in order for that gold to be interesting and useful for players, you have to make sure.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.5,
+            "audio_duration": 3.8,
+            "word_count": 14,
+            "confidence": 0.7287375078196667,
+            "text": "be interesting and useful for players, you have to make sure they have opportunity.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.0,
+            "audio_duration": 1.12,
+            "word_count": 3,
+            "confidence": 0.4929219789968947,
+            "text": "spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 2.1800000000000006,
+            "word_count": 8,
+            "confidence": 0.6260191480322291,
+            "text": "spend it meaningfully, just like in real life.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 14,
+            "confidence": 0.7083286559243327,
+            "text": "Spend it meaningfully just like in real life you can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 17,
+            "confidence": 0.6873702972023206,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 13.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 19,
+            "confidence": 0.8034026070674436,
+            "text": "Just like in real life, you can reach a level of wealth where you don't really have to work.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 1.4800000000000004,
+            "word_count": 7,
+            "confidence": 0.7604860643084351,
+            "text": "You can reach a level of wealth",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 2.119999999999999,
+            "word_count": 9,
+            "confidence": 0.7604860643084351,
+            "text": "where you don't really have to work for anything,",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 0.14000000000000057,
+            "word_count": 2,
+            "confidence": 0.7604860643084351,
+            "text": "which makes...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 16,
+            "confidence": 0.7332032165500222,
+            "text": "wealth, where you don't really have to work for anything, which makes for a super bore.",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 4,
+        "total_word_count": 65,
+        "avg_segment_duration": 3.99,
+        "avg_confidence": 0.8061127343497418,
+        "segments": [
+          {
+            "session_time": 8.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 8.0,
+            "start_time": 5.18,
+            "end_time": 7.98,
+            "duration": 2.8000000000000007,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "players, you have to make sure they have opportunities to spend.",
+            "word_count": 11
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 8.0,
+            "end_time": 12.52,
+            "duration": 4.52,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't really",
+            "word_count": 18
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 12.52,
+            "end_time": 15.98,
+            "duration": 3.460000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "have to work for anything, which makes for a super boring game. As you're f-",
+            "word_count": 15
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend. it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work for anything, which makes for a super boring game. As you're f-"
+    },
+    "phased_ultra_fast_to_high_quality_5s": {
+      "config_name": "phased_ultra_fast_to_high_quality_5s",
+      "config_description": "ultra_fast -> high_quality at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.15,
+          "min_speech_duration": 0.2,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.5,
+          "max_interim_duration": 1.5,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.5,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 10.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.5,
+          "max_interim_duration": 5.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 9.155885219573975,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 18,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 0.8823529411764706,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 1.5,
+            "audio_duration": 1.48,
+            "word_count": 9,
+            "confidence": 0.6122298710305338,
+            "text": "I'm really going to end up with a lot.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.48,
+            "word_count": 7,
+            "confidence": 0.704857864392892,
+            "text": "end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.5,
+            "audio_duration": 1.04,
+            "word_count": 4,
+            "confidence": 0.5240018576111046,
+            "text": "a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.48,
+            "word_count": 7,
+            "confidence": 0.5323815982672434,
+            "text": "of gold. So in order for that.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.5,
+            "audio_duration": 1.48,
+            "word_count": 8,
+            "confidence": 0.6866482131695152,
+            "text": "So in order for that gold to be...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 1.42,
+            "word_count": 9,
+            "confidence": 0.6355239797726943,
+            "text": "So in order for that goal to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.5,
+            "audio_duration": 1.4800000000000004,
+            "word_count": 6,
+            "confidence": 0.47925051204830615,
+            "text": "That gold to be interesting, and...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 4.98,
+            "word_count": 18,
+            "confidence": 0.7415275616889556,
+            "text": "a lot of gold. So in order for that gold to be interesting and useful for players, you",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.5,
+            "audio_duration": 4.12,
+            "word_count": 18,
+            "confidence": 0.7857075029497051,
+            "text": "So in order for that gold to be interesting and useful for players, you have to make sure",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.5,
+            "audio_duration": 0.7800000000000002,
+            "word_count": 3,
+            "confidence": 0.7857075029497051,
+            "text": "they have opportunities.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.0,
+            "audio_duration": 4.92,
+            "word_count": 16,
+            "confidence": 0.7753262127350743,
+            "text": "and useful for players, you have to make sure they have opportunities to spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.5,
+            "audio_duration": 1.5999999999999996,
+            "word_count": 8,
+            "confidence": 0.6800159472528272,
+            "text": "If you can reach a level of wealth.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 13.0,
+            "audio_duration": 3.1799999999999997,
+            "word_count": 15,
+            "confidence": 0.7722860700473604,
+            "text": "if you can reach a level of wealth where you don't really have to work.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.5,
+            "audio_duration": 4.6,
+            "word_count": 21,
+            "confidence": 0.81049321480651,
+            "text": "If you can reach a level of wealth where you don't really have to work for anything which makes for a",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 4.18,
+            "word_count": 16,
+            "confidence": 0.7024097023153049,
+            "text": "wealth, where you don't really have to work for anything, which makes for a super boring",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 0.40000000000000036,
+            "word_count": 1,
+            "confidence": 0.7024097023153049,
+            "text": "game.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 0.3200000000000003,
+            "word_count": 3,
+            "confidence": 0.7024097023153049,
+            "text": "As you're f-",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 2,
+        "total_word_count": 39,
+        "avg_segment_duration": 4.99,
+        "avg_confidence": 0.8424859247617563,
+        "segments": [
+          {
+            "session_time": 10.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8424859247617563,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 10.0,
+            "start_time": 5.18,
+            "end_time": 9.98,
+            "duration": 4.800000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.8424859247617563,
+            "text": "players, you have to make sure they have opportunities to spend it meaningfully, just like in real life.",
+            "word_count": 18
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend it meaningfully, just like in real life."
+    },
+    "phased_ultra_fast_to_max_accuracy_5s": {
+      "config_name": "phased_ultra_fast_to_max_accuracy_5s",
+      "config_description": "ultra_fast -> max_accuracy at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.15,
+          "min_speech_duration": 0.2,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.5,
+          "max_interim_duration": 1.5,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.5,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 12.0,
+          "inactivity_timeout": 2.5,
+          "interim_interval": 2.0,
+          "max_interim_duration": 6.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 7.998116970062256,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 16,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 1.0,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 1.5,
+            "audio_duration": 1.48,
+            "word_count": 9,
+            "confidence": 0.6122298710305338,
+            "text": "I'm really going to end up with a lot.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.48,
+            "word_count": 7,
+            "confidence": 0.704857864392892,
+            "text": "end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.5,
+            "audio_duration": 1.04,
+            "word_count": 4,
+            "confidence": 0.5240018576111046,
+            "text": "a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.48,
+            "word_count": 7,
+            "confidence": 0.5323815982672434,
+            "text": "of gold. So in order for that.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.5,
+            "audio_duration": 1.48,
+            "word_count": 8,
+            "confidence": 0.6866482131695152,
+            "text": "So in order for that gold to be...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 1.42,
+            "word_count": 9,
+            "confidence": 0.6355239797726943,
+            "text": "So in order for that goal to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.5,
+            "audio_duration": 1.4800000000000004,
+            "word_count": 6,
+            "confidence": 0.47925051204830615,
+            "text": "That gold to be interesting, and...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.5,
+            "audio_duration": 4.92,
+            "word_count": 19,
+            "confidence": 0.7755352676301656,
+            "text": "up with a lot of gold. So in order for that gold to be interesting and useful for players,",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.5,
+            "audio_duration": 0.54,
+            "word_count": 5,
+            "confidence": 0.7755352676301656,
+            "text": "you have to make sure...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 8.5,
+            "audio_duration": 4.12,
+            "word_count": 18,
+            "confidence": 0.7814614953253262,
+            "text": "So in order for that goal to be interesting and useful for players, you have to make sure",
+            "has_repetition": false
+          },
+          {
+            "session_time": 8.5,
+            "audio_duration": 1.8600000000000003,
+            "word_count": 8,
+            "confidence": 0.7814614953253262,
+            "text": "they have opportunities to spend it in need.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.5,
+            "audio_duration": 4.18,
+            "word_count": 14,
+            "confidence": 0.7623516370525893,
+            "text": "useful for players, you have to make sure they have opportunities to spend it",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.5,
+            "audio_duration": 1.8000000000000007,
+            "word_count": 9,
+            "confidence": 0.7623516370525893,
+            "text": "meaningfully. Just like in real life, you can read...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 2.1799999999999997,
+            "word_count": 10,
+            "confidence": 0.6782360109363323,
+            "text": "I don't really have to work for anything, which makes...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 4.18,
+            "word_count": 17,
+            "confidence": 0.7549994621769316,
+            "text": "I don't really have to work for anything, which makes for a super boring game, as you're",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 3,
+        "total_word_count": 49,
+        "avg_segment_duration": 3.9933333333333336,
+        "avg_confidence": 0.8595164267845862,
+        "segments": [
+          {
+            "session_time": 12.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8595164267845862,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 12.0,
+            "start_time": 5.18,
+            "end_time": 9.74,
+            "duration": 4.5600000000000005,
+            "speaker_id": "unknown",
+            "confidence": 0.8595164267845862,
+            "text": "players, you have to make sure they have opportunities to spend it meaningfully. Just like in real",
+            "word_count": 17
+          },
+          {
+            "session_time": 12.0,
+            "start_time": 9.74,
+            "end_time": 11.98,
+            "duration": 2.24,
+            "speaker_id": "unknown",
+            "confidence": 0.8595164267845862,
+            "text": "life, you can reach a level of wealth where you don't...",
+            "word_count": 11
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend it meaningfully. Just like in real life, you can reach a level of wealth where you don't..."
+    },
+    "phased_ultra_fast_to_long_context_5s": {
+      "config_name": "phased_ultra_fast_to_long_context_5s",
+      "config_description": "ultra_fast -> long_context at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.15,
+          "min_speech_duration": 0.2,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.5,
+          "max_interim_duration": 1.5,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.4,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 8.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.5,
+          "max_interim_duration": 6.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 10.845791816711426,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 19,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 0.8055555555555556,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 1.5,
+            "audio_duration": 1.48,
+            "word_count": 9,
+            "confidence": 0.6122298710305338,
+            "text": "I'm really going to end up with a lot.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.48,
+            "word_count": 7,
+            "confidence": 0.704857864392892,
+            "text": "end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.5,
+            "audio_duration": 1.04,
+            "word_count": 4,
+            "confidence": 0.5240018576111046,
+            "text": "a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.48,
+            "word_count": 7,
+            "confidence": 0.5323815982672434,
+            "text": "of gold. So in order for that.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.5,
+            "audio_duration": 1.48,
+            "word_count": 8,
+            "confidence": 0.6866482131695152,
+            "text": "So in order for that gold to be...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 1.42,
+            "word_count": 9,
+            "confidence": 0.6355239797726943,
+            "text": "So in order for that goal to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.5,
+            "audio_duration": 1.4800000000000004,
+            "word_count": 6,
+            "confidence": 0.47925051204830615,
+            "text": "That gold to be interesting, and...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 5.18,
+            "word_count": 21,
+            "confidence": 0.7478747602229819,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 0.8000000000000007,
+            "word_count": 3,
+            "confidence": 0.7478747602229819,
+            "text": "players, you have...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.5,
+            "audio_duration": 0.52,
+            "word_count": 2,
+            "confidence": 0.766438177908489,
+            "text": "of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.5,
+            "audio_duration": 3.98,
+            "word_count": 17,
+            "confidence": 0.766438177908489,
+            "text": "So in order for that gold to be interesting and useful for players, you have to make",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.5,
+            "audio_duration": 0.8600000000000003,
+            "word_count": 4,
+            "confidence": 0.766438177908489,
+            "text": "sure they have opportunity.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.5,
+            "audio_duration": 1.6800000000000006,
+            "word_count": 6,
+            "confidence": 0.5233056239847772,
+            "text": "spend it meaningfully, just like in",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 14,
+            "confidence": 0.7083286559243327,
+            "text": "Spend it meaningfully just like in real life you can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.5,
+            "audio_duration": 4.660000000000001,
+            "word_count": 19,
+            "confidence": 0.7760715595147861,
+            "text": "Spend it meaningfully just like in real life you can reach a level of wealth where you don't really",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 5.98,
+            "word_count": 25,
+            "confidence": 0.827811367760082,
+            "text": "It meaningfully just like in real life you can reach a level of wealth where you don't really have to work for anything which makes",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.5,
+            "audio_duration": 4.120000000000001,
+            "word_count": 18,
+            "confidence": 0.7902914103740808,
+            "text": "real life, you can reach a level of wealth where you don't really have to work for anything",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.5,
+            "audio_duration": 1.8599999999999994,
+            "word_count": 7,
+            "confidence": 0.7902914103740808,
+            "text": "which makes for a super boring game.",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 4,
+        "total_word_count": 65,
+        "avg_segment_duration": 3.99,
+        "avg_confidence": 0.8061127343497418,
+        "segments": [
+          {
+            "session_time": 8.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 8.0,
+            "start_time": 5.18,
+            "end_time": 7.98,
+            "duration": 2.8000000000000007,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "players, you have to make sure they have opportunities to spend.",
+            "word_count": 11
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 8.0,
+            "end_time": 12.52,
+            "duration": 4.52,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't really",
+            "word_count": 18
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 12.52,
+            "end_time": 15.98,
+            "duration": 3.460000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "have to work for anything, which makes for a super boring game. As you're f-",
+            "word_count": 15
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend. it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work for anything, which makes for a super boring game. As you're f-"
+    },
+    "phased_balanced_start_to_quality_mode_5s": {
+      "config_name": "phased_balanced_start_to_quality_mode_5s",
+      "config_description": "balanced_start -> quality_mode at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.25,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 2.5,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.4,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 8.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 4.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 9.94261384010315,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 17,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 0.875,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.6399999999999997,
+            "word_count": 7,
+            "confidence": 0.68100849668317,
+            "text": "end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 0.48,
+            "word_count": 4,
+            "confidence": 0.68100849668317,
+            "text": "So in order for...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 2.46,
+            "word_count": 11,
+            "confidence": 0.6856732018448146,
+            "text": "of gold. So in order for that gold to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 5.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7884134857347619,
+            "text": "lot of gold. So in order for that gold to be interesting and useful for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7988249122308828,
+            "text": "So in order for that gold to be interesting and useful for players, you have",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 3.9399999999999995,
+            "word_count": 15,
+            "confidence": 0.7418394230988238,
+            "text": "gold to be interesting and useful for players, you have to make sure they have",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.0,
+            "audio_duration": 1.12,
+            "word_count": 3,
+            "confidence": 0.4929219789968947,
+            "text": "spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 2.1800000000000006,
+            "word_count": 8,
+            "confidence": 0.6260191480322291,
+            "text": "spend it meaningfully, just like in real life.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 14,
+            "confidence": 0.7083286559243327,
+            "text": "Spend it meaningfully just like in real life you can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 17,
+            "confidence": 0.6873702972023206,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 13.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 19,
+            "confidence": 0.8034026070674436,
+            "text": "Just like in real life, you can reach a level of wealth where you don't really have to work.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 1.4800000000000004,
+            "word_count": 7,
+            "confidence": 0.7604860643084351,
+            "text": "You can reach a level of wealth",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 2.119999999999999,
+            "word_count": 9,
+            "confidence": 0.7604860643084351,
+            "text": "where you don't really have to work for anything,",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 0.14000000000000057,
+            "word_count": 2,
+            "confidence": 0.7604860643084351,
+            "text": "which makes...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 16,
+            "confidence": 0.7332032165500222,
+            "text": "wealth, where you don't really have to work for anything, which makes for a super bore.",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 4,
+        "total_word_count": 65,
+        "avg_segment_duration": 3.99,
+        "avg_confidence": 0.8061127343497418,
+        "segments": [
+          {
+            "session_time": 8.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 8.0,
+            "start_time": 5.18,
+            "end_time": 7.98,
+            "duration": 2.8000000000000007,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "players, you have to make sure they have opportunities to spend.",
+            "word_count": 11
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 8.0,
+            "end_time": 12.52,
+            "duration": 4.52,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't really",
+            "word_count": 18
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 12.52,
+            "end_time": 15.98,
+            "duration": 3.460000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "have to work for anything, which makes for a super boring game. As you're f-",
+            "word_count": 15
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend. it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work for anything, which makes for a super boring game. As you're f-"
+    },
+    "phased_balanced_start_to_high_quality_5s": {
+      "config_name": "phased_balanced_start_to_high_quality_5s",
+      "config_description": "balanced_start -> high_quality at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.25,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 2.5,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.5,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 10.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.5,
+          "max_interim_duration": 5.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 8.327922105789185,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 15,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 1.0714285714285714,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.6399999999999997,
+            "word_count": 7,
+            "confidence": 0.68100849668317,
+            "text": "end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 0.48,
+            "word_count": 4,
+            "confidence": 0.68100849668317,
+            "text": "So in order for...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 2.46,
+            "word_count": 11,
+            "confidence": 0.6856732018448146,
+            "text": "of gold. So in order for that gold to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 5.5,
+            "audio_duration": 4.86,
+            "word_count": 20,
+            "confidence": 0.7522915300697195,
+            "text": "end up with a lot of gold. So in order for that gold to be interesting and useful for players.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 4.98,
+            "word_count": 21,
+            "confidence": 0.8114710978598114,
+            "text": "So in order for that gold to be interesting and useful for players you have to make sure they have a",
+            "has_repetition": false
+          },
+          {
+            "session_time": 8.5,
+            "audio_duration": 4.42,
+            "word_count": 15,
+            "confidence": 0.7535706001004526,
+            "text": "be interesting and useful for players, you have to make sure they have opportunities to",
+            "has_repetition": false
+          },
+          {
+            "session_time": 8.5,
+            "audio_duration": 0.5600000000000005,
+            "word_count": 3,
+            "confidence": 0.4080070663914823,
+            "text": "bend it knee.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.5,
+            "audio_duration": 1.5999999999999996,
+            "word_count": 8,
+            "confidence": 0.6800159472528272,
+            "text": "If you can reach a level of wealth.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 13.0,
+            "audio_duration": 3.1799999999999997,
+            "word_count": 15,
+            "confidence": 0.7722860700473604,
+            "text": "if you can reach a level of wealth where you don't really have to work.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.5,
+            "audio_duration": 4.6,
+            "word_count": 21,
+            "confidence": 0.81049321480651,
+            "text": "If you can reach a level of wealth where you don't really have to work for anything which makes for a",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 4.18,
+            "word_count": 16,
+            "confidence": 0.7024097023153049,
+            "text": "wealth, where you don't really have to work for anything, which makes for a super boring",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 0.40000000000000036,
+            "word_count": 1,
+            "confidence": 0.7024097023153049,
+            "text": "game.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 0.3200000000000003,
+            "word_count": 3,
+            "confidence": 0.7024097023153049,
+            "text": "As you're f-",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 2,
+        "total_word_count": 39,
+        "avg_segment_duration": 4.99,
+        "avg_confidence": 0.8424859247617563,
+        "segments": [
+          {
+            "session_time": 10.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8424859247617563,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 10.0,
+            "start_time": 5.18,
+            "end_time": 9.98,
+            "duration": 4.800000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.8424859247617563,
+            "text": "players, you have to make sure they have opportunities to spend it meaningfully, just like in real life.",
+            "word_count": 18
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend it meaningfully, just like in real life."
+    },
+    "phased_balanced_start_to_max_accuracy_5s": {
+      "config_name": "phased_balanced_start_to_max_accuracy_5s",
+      "config_description": "balanced_start -> max_accuracy at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.25,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 2.5,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.5,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 12.0,
+          "inactivity_timeout": 2.5,
+          "interim_interval": 2.0,
+          "max_interim_duration": 6.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 6.973315954208374,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 12,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 1.3636363636363635,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.6399999999999997,
+            "word_count": 7,
+            "confidence": 0.68100849668317,
+            "text": "end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 0.48,
+            "word_count": 4,
+            "confidence": 0.68100849668317,
+            "text": "So in order for...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 2.46,
+            "word_count": 11,
+            "confidence": 0.6856732018448146,
+            "text": "of gold. So in order for that gold to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 5.18,
+            "word_count": 21,
+            "confidence": 0.7478747602229819,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 0.8000000000000007,
+            "word_count": 3,
+            "confidence": 0.7478747602229819,
+            "text": "players, you have...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 8.0,
+            "audio_duration": 5.98,
+            "word_count": 23,
+            "confidence": 0.8336425166891437,
+            "text": "So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 4.960000000000001,
+            "word_count": 16,
+            "confidence": 0.7934174117393766,
+            "text": "and useful for players, you have to make sure they have opportunities to spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 0.6600000000000001,
+            "word_count": 5,
+            "confidence": 0.7934174117393766,
+            "text": "Just like in real life.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 2.1799999999999997,
+            "word_count": 10,
+            "confidence": 0.6782360109363323,
+            "text": "I don't really have to work for anything, which makes...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 4.18,
+            "word_count": 17,
+            "confidence": 0.7549994621769316,
+            "text": "I don't really have to work for anything, which makes for a super boring game, as you're",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 3,
+        "total_word_count": 49,
+        "avg_segment_duration": 3.9933333333333336,
+        "avg_confidence": 0.8595164267845862,
+        "segments": [
+          {
+            "session_time": 12.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8595164267845862,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 12.0,
+            "start_time": 5.18,
+            "end_time": 9.74,
+            "duration": 4.5600000000000005,
+            "speaker_id": "unknown",
+            "confidence": 0.8595164267845862,
+            "text": "players, you have to make sure they have opportunities to spend it meaningfully. Just like in real",
+            "word_count": 17
+          },
+          {
+            "session_time": 12.0,
+            "start_time": 9.74,
+            "end_time": 11.98,
+            "duration": 2.24,
+            "speaker_id": "unknown",
+            "confidence": 0.8595164267845862,
+            "text": "life, you can reach a level of wealth where you don't...",
+            "word_count": 11
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend it meaningfully. Just like in real life, you can reach a level of wealth where you don't..."
+    },
+    "phased_balanced_start_to_long_context_5s": {
+      "config_name": "phased_balanced_start_to_long_context_5s",
+      "config_description": "balanced_start -> long_context at 5s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.25,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 2.5,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.4,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 8.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.5,
+          "max_interim_duration": 6.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 5.0
+      },
+      "run_duration_seconds": 7.482026815414429,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 14,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 1.1153846153846154,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.6399999999999997,
+            "word_count": 7,
+            "confidence": 0.68100849668317,
+            "text": "end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 0.48,
+            "word_count": 4,
+            "confidence": 0.68100849668317,
+            "text": "So in order for...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 2.46,
+            "word_count": 11,
+            "confidence": 0.6856732018448146,
+            "text": "of gold. So in order for that gold to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 5.5,
+            "audio_duration": 5.36,
+            "word_count": 22,
+            "confidence": 0.792266692600134,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players,",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 4.18,
+            "word_count": 15,
+            "confidence": 0.7659841654360134,
+            "text": "lot of gold. So in order for that gold to be interesting and useful for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 1.8000000000000007,
+            "word_count": 9,
+            "confidence": 0.7659841654360134,
+            "text": "players, you have to make sure they have a",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.5,
+            "audio_duration": 1.6800000000000006,
+            "word_count": 6,
+            "confidence": 0.5233056239847772,
+            "text": "spend it meaningfully, just like in",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 14,
+            "confidence": 0.7083286559243327,
+            "text": "Spend it meaningfully just like in real life you can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.5,
+            "audio_duration": 4.660000000000001,
+            "word_count": 19,
+            "confidence": 0.7760715595147861,
+            "text": "Spend it meaningfully just like in real life you can reach a level of wealth where you don't really",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 5.98,
+            "word_count": 25,
+            "confidence": 0.827811367760082,
+            "text": "It meaningfully just like in real life you can reach a level of wealth where you don't really have to work for anything which makes",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.5,
+            "audio_duration": 4.120000000000001,
+            "word_count": 18,
+            "confidence": 0.7902914103740808,
+            "text": "real life, you can reach a level of wealth where you don't really have to work for anything",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.5,
+            "audio_duration": 1.8599999999999994,
+            "word_count": 7,
+            "confidence": 0.7902914103740808,
+            "text": "which makes for a super boring game.",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 4,
+        "total_word_count": 65,
+        "avg_segment_duration": 3.99,
+        "avg_confidence": 0.8061127343497418,
+        "segments": [
+          {
+            "session_time": 8.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 8.0,
+            "start_time": 5.18,
+            "end_time": 7.98,
+            "duration": 2.8000000000000007,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "players, you have to make sure they have opportunities to spend.",
+            "word_count": 11
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 8.0,
+            "end_time": 12.52,
+            "duration": 4.52,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't really",
+            "word_count": 18
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 12.52,
+            "end_time": 15.98,
+            "duration": 3.460000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "have to work for anything, which makes for a super boring game. As you're f-",
+            "word_count": 15
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend. it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work for anything, which makes for a super boring game. As you're f-"
+    },
+    "phased_fast_to_quality_3.0s": {
+      "config_name": "phased_fast_to_quality_3.0s",
+      "config_description": "fast_start -> quality_mode at 3.0s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.2,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.75,
+          "max_interim_duration": 2.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.4,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 8.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 4.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 3.0
+      },
+      "run_duration_seconds": 10.175340414047241,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 16,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 0.9333333333333333,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 2.98,
+            "word_count": 13,
+            "confidence": 0.750230759560435,
+            "text": "going to end up with a lot of gold, so in order for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 3.94,
+            "word_count": 18,
+            "confidence": 0.7771341985619671,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 5.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7884134857347619,
+            "text": "lot of gold. So in order for that gold to be interesting and useful for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7988249122308828,
+            "text": "So in order for that gold to be interesting and useful for players, you have",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 3.9399999999999995,
+            "word_count": 15,
+            "confidence": 0.7418394230988238,
+            "text": "gold to be interesting and useful for players, you have to make sure they have",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.0,
+            "audio_duration": 1.12,
+            "word_count": 3,
+            "confidence": 0.4929219789968947,
+            "text": "spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 2.1800000000000006,
+            "word_count": 8,
+            "confidence": 0.6260191480322291,
+            "text": "spend it meaningfully, just like in real life.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 14,
+            "confidence": 0.7083286559243327,
+            "text": "Spend it meaningfully just like in real life you can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 17,
+            "confidence": 0.6873702972023206,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 13.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 19,
+            "confidence": 0.8034026070674436,
+            "text": "Just like in real life, you can reach a level of wealth where you don't really have to work.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 1.4800000000000004,
+            "word_count": 7,
+            "confidence": 0.7604860643084351,
+            "text": "You can reach a level of wealth",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 2.119999999999999,
+            "word_count": 9,
+            "confidence": 0.7604860643084351,
+            "text": "where you don't really have to work for anything,",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 0.14000000000000057,
+            "word_count": 2,
+            "confidence": 0.7604860643084351,
+            "text": "which makes...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 16,
+            "confidence": 0.7332032165500222,
+            "text": "wealth, where you don't really have to work for anything, which makes for a super bore.",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 4,
+        "total_word_count": 65,
+        "avg_segment_duration": 3.99,
+        "avg_confidence": 0.8061127343497418,
+        "segments": [
+          {
+            "session_time": 8.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 8.0,
+            "start_time": 5.18,
+            "end_time": 7.98,
+            "duration": 2.8000000000000007,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "players, you have to make sure they have opportunities to spend.",
+            "word_count": 11
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 8.0,
+            "end_time": 12.52,
+            "duration": 4.52,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't really",
+            "word_count": 18
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 12.52,
+            "end_time": 15.98,
+            "duration": 3.460000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "have to work for anything, which makes for a super boring game. As you're f-",
+            "word_count": 15
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend. it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work for anything, which makes for a super boring game. As you're f-"
+    },
+    "phased_fast_to_quality_4.0s": {
+      "config_name": "phased_fast_to_quality_4.0s",
+      "config_description": "fast_start -> quality_mode at 4.0s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.2,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.75,
+          "max_interim_duration": 2.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.4,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 8.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 4.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 4.0
+      },
+      "run_duration_seconds": 10.5451078414917,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 16,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 0.9333333333333333,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.98,
+            "word_count": 7,
+            "confidence": 0.6810762678561088,
+            "text": "lot of gold so in order for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 3.94,
+            "word_count": 18,
+            "confidence": 0.7771341985619671,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 5.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7884134857347619,
+            "text": "lot of gold. So in order for that gold to be interesting and useful for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7988249122308828,
+            "text": "So in order for that gold to be interesting and useful for players, you have",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 3.9399999999999995,
+            "word_count": 15,
+            "confidence": 0.7418394230988238,
+            "text": "gold to be interesting and useful for players, you have to make sure they have",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.0,
+            "audio_duration": 1.12,
+            "word_count": 3,
+            "confidence": 0.4929219789968947,
+            "text": "spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 2.1800000000000006,
+            "word_count": 8,
+            "confidence": 0.6260191480322291,
+            "text": "spend it meaningfully, just like in real life.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 14,
+            "confidence": 0.7083286559243327,
+            "text": "Spend it meaningfully just like in real life you can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 17,
+            "confidence": 0.6873702972023206,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 13.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 19,
+            "confidence": 0.8034026070674436,
+            "text": "Just like in real life, you can reach a level of wealth where you don't really have to work.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 1.4800000000000004,
+            "word_count": 7,
+            "confidence": 0.7604860643084351,
+            "text": "You can reach a level of wealth",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 2.119999999999999,
+            "word_count": 9,
+            "confidence": 0.7604860643084351,
+            "text": "where you don't really have to work for anything,",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 0.14000000000000057,
+            "word_count": 2,
+            "confidence": 0.7604860643084351,
+            "text": "which makes...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 16,
+            "confidence": 0.7332032165500222,
+            "text": "wealth, where you don't really have to work for anything, which makes for a super bore.",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 4,
+        "total_word_count": 65,
+        "avg_segment_duration": 3.99,
+        "avg_confidence": 0.8061127343497418,
+        "segments": [
+          {
+            "session_time": 8.0,
+            "start_time": 0.0,
+            "end_time": 5.18,
+            "duration": 5.18,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 8.0,
+            "start_time": 5.18,
+            "end_time": 7.98,
+            "duration": 2.8000000000000007,
+            "speaker_id": "unknown",
+            "confidence": 0.8265499797346174,
+            "text": "players, you have to make sure they have opportunities to spend.",
+            "word_count": 11
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 8.0,
+            "end_time": 12.52,
+            "duration": 4.52,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't really",
+            "word_count": 18
+          },
+          {
+            "session_time": 16.0,
+            "start_time": 12.52,
+            "end_time": 15.98,
+            "duration": 3.460000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.7856754889648663,
+            "text": "have to work for anything, which makes for a super boring game. As you're f-",
+            "word_count": 15
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend. it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work for anything, which makes for a super boring game. As you're f-"
+    },
+    "phased_fast_to_quality_6.0s": {
+      "config_name": "phased_fast_to_quality_6.0s",
+      "config_description": "fast_start -> quality_mode at 6.0s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.2,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.75,
+          "max_interim_duration": 2.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.4,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 8.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 4.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 6.0
+      },
+      "run_duration_seconds": 11.094995498657227,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 16,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 1.0,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.98,
+            "word_count": 7,
+            "confidence": 0.6810762678561088,
+            "text": "lot of gold so in order for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 1.96,
+            "word_count": 9,
+            "confidence": 0.7631792469243354,
+            "text": "So in order for that goal to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 0.6200000000000001,
+            "word_count": 2,
+            "confidence": 0.5833401541019555,
+            "text": "for players.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 0.07999999999999918,
+            "word_count": 2,
+            "confidence": 0.5833401541019555,
+            "text": "You have...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 2.1800000000000006,
+            "word_count": 10,
+            "confidence": 0.6221916039166313,
+            "text": "for players, you have to make sure they have a-",
+            "has_repetition": false
+          },
+          {
+            "session_time": 8.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 12,
+            "confidence": 0.710808290701982,
+            "text": "for players, you have to make sure they have opportunities to spend.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.0,
+            "audio_duration": 3.92,
+            "word_count": 13,
+            "confidence": 0.8116095415695462,
+            "text": "players, you have to make sure they have opportunities to spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7444907467096368,
+            "text": "to make sure they have opportunities to spend it meaningfully, just like in real life.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 16,
+            "confidence": 0.7256943042133791,
+            "text": "opportunities to spend it meaningfully, just like in real life. You can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 17,
+            "confidence": 0.6873702972023206,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 1.1799999999999997,
+            "word_count": 5,
+            "confidence": 0.4568296255597731,
+            "text": "for anything, which makes sense.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.0,
+            "audio_duration": 2.1799999999999997,
+            "word_count": 8,
+            "confidence": 0.5761916223967759,
+            "text": "for anything, which makes for a super bore.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 2.7799999999999994,
+            "word_count": 9,
+            "confidence": 0.5877092062381561,
+            "text": "for anything, which makes for a super boring game.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 0.3000000000000007,
+            "word_count": 3,
+            "confidence": 0.5877092062381561,
+            "text": "As you're f-",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 3,
+        "total_word_count": 53,
+        "avg_segment_duration": 4.220000000000001,
+        "avg_confidence": 0.8269302796780424,
+        "segments": [
+          {
+            "session_time": 5.0,
+            "start_time": 0.0,
+            "end_time": 4.98,
+            "duration": 4.98,
+            "speaker_id": "unknown",
+            "confidence": 0.8470366140795365,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 13.0,
+            "start_time": 5.0,
+            "end_time": 8.96,
+            "duration": 3.960000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.8168771124772954,
+            "text": "players, you have to make sure they have opportunities to spend it meaningfully.",
+            "word_count": 13
+          },
+          {
+            "session_time": 13.0,
+            "start_time": 9.26,
+            "end_time": 12.98,
+            "duration": 3.7200000000000006,
+            "speaker_id": "unknown",
+            "confidence": 0.8168771124772954,
+            "text": "Just like in real life, you can reach a level of wealth where you don't really have to work.",
+            "word_count": 19
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work."
+    },
+    "phased_fast_to_quality_7.0s": {
+      "config_name": "phased_fast_to_quality_7.0s",
+      "config_description": "fast_start -> quality_mode at 7.0s",
+      "config_values": {
+        "phase1": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.2,
+          "min_speech_duration": 0.3,
+          "max_segment_duration": 5.0,
+          "inactivity_timeout": 3.0,
+          "interim_interval": 0.75,
+          "max_interim_duration": 2.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "phase2": {
+          "vad_threshold": 0.5,
+          "min_speech_duration_ms": 250,
+          "min_silence_duration_ms": 200,
+          "min_silence_to_segment": 0.4,
+          "min_speech_duration": 0.5,
+          "max_segment_duration": 8.0,
+          "inactivity_timeout": 2.0,
+          "interim_interval": 1.0,
+          "max_interim_duration": 4.0,
+          "max_buffer_seconds": 30,
+          "overlap_threshold": 0.3
+        },
+        "switch_time": 7.0
+      },
+      "run_duration_seconds": 9.855626344680786,
+      "audio_duration_seconds": 16.69,
+      "interim_metrics": {
+        "total_count": 16,
+        "avg_time_to_first": 1.0,
+        "avg_interval": 1.0,
+        "repetition_count": 0,
+        "updates": [
+          {
+            "session_time": 1.0,
+            "audio_duration": 0.98,
+            "word_count": 8,
+            "confidence": 0.49818989010205456,
+            "text": "I'm really going to end up with all.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 2.0,
+            "audio_duration": 1.98,
+            "word_count": 9,
+            "confidence": 0.7063228754749258,
+            "text": "going to end up with a lot of gold.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 3.0,
+            "audio_duration": 1.98,
+            "word_count": 7,
+            "confidence": 0.6810762678561088,
+            "text": "lot of gold so in order for",
+            "has_repetition": false
+          },
+          {
+            "session_time": 4.0,
+            "audio_duration": 1.96,
+            "word_count": 9,
+            "confidence": 0.7631792469243354,
+            "text": "So in order for that goal to be interested.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 0.6200000000000001,
+            "word_count": 2,
+            "confidence": 0.5833401541019555,
+            "text": "for players.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 6.0,
+            "audio_duration": 0.07999999999999918,
+            "word_count": 2,
+            "confidence": 0.5833401541019555,
+            "text": "You have...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 7.0,
+            "audio_duration": 2.1800000000000006,
+            "word_count": 10,
+            "confidence": 0.6221916039166313,
+            "text": "for players, you have to make sure they have a-",
+            "has_repetition": false
+          },
+          {
+            "session_time": 8.0,
+            "audio_duration": 3.1800000000000006,
+            "word_count": 12,
+            "confidence": 0.710808290701982,
+            "text": "for players, you have to make sure they have opportunities to spend.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 9.0,
+            "audio_duration": 3.92,
+            "word_count": 13,
+            "confidence": 0.8116095415695462,
+            "text": "players, you have to make sure they have opportunities to spend it meaningfully.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 10.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 15,
+            "confidence": 0.7444907467096368,
+            "text": "to make sure they have opportunities to spend it meaningfully, just like in real life.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 11.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 16,
+            "confidence": 0.7256943042133791,
+            "text": "opportunities to spend it meaningfully, just like in real life. You can reach a level of",
+            "has_repetition": false
+          },
+          {
+            "session_time": 12.0,
+            "audio_duration": 3.9800000000000004,
+            "word_count": 17,
+            "confidence": 0.6873702972023206,
+            "text": "it meaningfully. Just like in real life, you can reach a level of wealth where you don't...",
+            "has_repetition": false
+          },
+          {
+            "session_time": 14.0,
+            "audio_duration": 1.1799999999999997,
+            "word_count": 5,
+            "confidence": 0.4568296255597731,
+            "text": "for anything, which makes sense.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 15.0,
+            "audio_duration": 2.1799999999999997,
+            "word_count": 8,
+            "confidence": 0.5761916223967759,
+            "text": "for anything, which makes for a super bore.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 2.7799999999999994,
+            "word_count": 9,
+            "confidence": 0.5877092062381561,
+            "text": "for anything, which makes for a super boring game.",
+            "has_repetition": false
+          },
+          {
+            "session_time": 16.0,
+            "audio_duration": 0.3000000000000007,
+            "word_count": 3,
+            "confidence": 0.5877092062381561,
+            "text": "As you're f-",
+            "has_repetition": false
+          }
+        ]
+      },
+      "final_metrics": {
+        "total_count": 3,
+        "total_word_count": 53,
+        "avg_segment_duration": 4.220000000000001,
+        "avg_confidence": 0.8269302796780424,
+        "segments": [
+          {
+            "session_time": 5.0,
+            "start_time": 0.0,
+            "end_time": 4.98,
+            "duration": 4.98,
+            "speaker_id": "unknown",
+            "confidence": 0.8470366140795365,
+            "text": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for",
+            "word_count": 21
+          },
+          {
+            "session_time": 13.0,
+            "start_time": 5.0,
+            "end_time": 8.96,
+            "duration": 3.960000000000001,
+            "speaker_id": "unknown",
+            "confidence": 0.8168771124772954,
+            "text": "players, you have to make sure they have opportunities to spend it meaningfully.",
+            "word_count": 13
+          },
+          {
+            "session_time": 13.0,
+            "start_time": 9.26,
+            "end_time": 12.98,
+            "duration": 3.7200000000000006,
+            "speaker_id": "unknown",
+            "confidence": 0.8168771124772954,
+            "text": "Just like in real life, you can reach a level of wealth where you don't really have to work.",
+            "word_count": 19
+          }
+        ]
+      },
+      "full_transcript": "going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have to make sure they have opportunities to spend it meaningfully. Just like in real life, you can reach a level of wealth where you don't really have to work."
+    }
+  }
+}

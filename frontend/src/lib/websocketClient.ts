@@ -37,6 +37,13 @@ export interface ConfigurationAck {
   config: Record<string, unknown>;
 }
 
+export interface TelemetryUpdateMsg {
+  type: 'telemetry_update';
+  timestamp: number;
+  summary: Record<string, unknown>;
+  recent_stages: Record<string, unknown>[][];
+}
+
 export interface TranscriptionWebSocketOptions {
   /** Called when transcript segment received */
   onTranscript?: (segment: TranscriptSegment) => void;
@@ -46,6 +53,8 @@ export interface TranscriptionWebSocketOptions {
   onStatus?: (update: StatusUpdate) => void;
   /** Called when configuration acknowledgment received */
   onConfigurationAck?: (ack: ConfigurationAck) => void;
+  /** Called when telemetry update received */
+  onTelemetry?: (update: TelemetryUpdateMsg) => void;
   /** Called when error occurs */
   onError?: (message: string) => void;
   /** Called when connection state changes */
@@ -76,6 +85,7 @@ export class TranscriptionWebSocket {
   private onSpeakerUpdate?: (update: SpeakerUpdate) => void;
   private onStatus?: (update: StatusUpdate) => void;
   private onConfigurationAck?: (ack: ConfigurationAck) => void;
+  private onTelemetry?: (update: TelemetryUpdateMsg) => void;
   private onError?: (message: string) => void;
   private onConnectionChange?: (connected: boolean) => void;
 
@@ -87,6 +97,7 @@ export class TranscriptionWebSocket {
     this.onSpeakerUpdate = options.onSpeakerUpdate;
     this.onStatus = options.onStatus;
     this.onConfigurationAck = options.onConfigurationAck;
+    this.onTelemetry = options.onTelemetry;
     this.onError = options.onError;
     this.onConnectionChange = options.onConnectionChange;
 
@@ -346,6 +357,10 @@ export class TranscriptionWebSocket {
 
         case 'configuration_ack':
           this.onConfigurationAck?.(message as ConfigurationAck);
+          break;
+
+        case 'telemetry_update':
+          this.onTelemetry?.(message as TelemetryUpdateMsg);
           break;
 
         default:
