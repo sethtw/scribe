@@ -1,0 +1,105 @@
+.confidence-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: inherit;
+  line-height: inherit;
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+
+/* Confidence level backgrounds */
+.confidence-chip--high {
+  background-color: rgba(34, 197, 94, 0.15);
+  border-left: 2px solid #22c55e;
+}
+
+.confidence-chip--medium {
+  background-color: rgba(234, 179, 8, 0.15);
+  border-left: 2px solid #eab308;
+}
+
+.confidence-chip--low {
+  background-color: rgba(239, 68, 68, 0.15);
+  border-left: 2px solid #ef4444;
+}
+
+.confidence-chip--unknown {
+  background-color: rgba(156, 163, 175, 0.1);
+  border-left: 2px solid #9ca3af;
+}
+
+/* Hallucination styling */
+.confidence-chip--hallucination {
+  background-color: rgba(239, 68, 68, 0.25);
+  text-decoration: wavy underline #ef4444;
+}
+
+/* Clickable state */
+.confidence-chip--clickable {
+  cursor: pointer;
+}
+
+.confidence-chip--clickable:hover {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+/* Text content */
+.confidence-chip__text {
+  color: inherit;
+}
+
+/* Warning indicators */
+.confidence-chip__warning,
+.confidence-chip__no-speech {
+  font-size: 0.85em;
+  cursor: help;
+}
+
+/* Tooltip */
+.confidence-chip__tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  background-color: #1f2937;
+  color: #f3f4f6;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 1000;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.confidence-chip__tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #1f2937;
+}
+
+.confidence-chip__tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.confidence-chip__tooltip-row + .confidence-chip__tooltip-row {
+  margin-top: 4px;
+}
+
+.confidence-chip__tooltip-row span:first-child {
+  color: #9ca3af;
+}
+
+.confidence-chip__tooltip-row span:last-child {
+  font-family: monospace;
+  color: #f9fafb;
+}

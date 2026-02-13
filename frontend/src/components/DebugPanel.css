@@ -1,0 +1,144 @@
+.debug-panel {
+  background-color: #1f2937;
+  border-radius: 8px;
+  border: 1px solid #374151;
+  overflow: hidden;
+  font-size: 14px;
+}
+
+.debug-panel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background-color: #111827;
+  cursor: pointer;
+  user-select: none;
+}
+
+.debug-panel__header:hover {
+  background-color: #1a2433;
+}
+
+.debug-panel__title {
+  font-weight: 600;
+  color: #f3f4f6;
+}
+
+.debug-panel__toggle {
+  background: none;
+  border: none;
+  color: #9ca3af;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.debug-panel__content {
+  padding: 16px;
+}
+
+.debug-panel__section {
+  margin-bottom: 16px;
+}
+
+.debug-panel__section:last-child {
+  margin-bottom: 0;
+}
+
+.debug-panel__section-title {
+  margin: 0 0 8px 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #6b7280;
+}
+
+.debug-panel__checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  color: #e5e7eb;
+  cursor: pointer;
+}
+
+.debug-panel__checkbox-label input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: #3b82f6;
+  cursor: pointer;
+}
+
+.debug-panel__checkbox-label span {
+  font-size: 13px;
+}
+
+.debug-panel__stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.debug-panel__stat {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background-color: #111827;
+  border-radius: 4px;
+}
+
+.debug-panel__stat-label {
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.debug-panel__stat-value {
+  color: #f3f4f6;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.debug-panel__stat-value--warning {
+  color: #fbbf24;
+}
+
+.debug-panel__stat-value--success {
+  color: #22c55e;
+}
+
+.debug-panel__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.debug-panel__button {
+  flex: 1;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.debug-panel__button--export {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.debug-panel__button--export:hover {
+  background-color: #2563eb;
+}
+
+.debug-panel__button--clear {
+  background-color: #374151;
+  color: #e5e7eb;
+}
+
+.debug-panel__button--clear:hover {
+  background-color: #4b5563;
+}

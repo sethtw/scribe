@@ -1,0 +1,132 @@
+.latency-waterfall {
+  background-color: #1f2937;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.latency-waterfall__title {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f3f4f6;
+}
+
+.latency-waterfall__empty {
+  color: #9ca3af;
+  font-size: 13px;
+  text-align: center;
+  padding: 24px;
+}
+
+.latency-waterfall__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  background-color: #111827;
+  border-radius: 4px;
+  align-items: center;
+}
+
+.latency-waterfall__legend-title {
+  font-size: 11px;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.latency-waterfall__legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.latency-waterfall__legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.latency-waterfall__legend-label {
+  font-size: 12px;
+  color: #e5e7eb;
+}
+
+.latency-waterfall__chart {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.latency-waterfall__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.latency-waterfall__row--warning {
+  background-color: rgba(239, 68, 68, 0.1);
+  border-radius: 4px;
+  padding: 4px 8px;
+  margin: 0 -8px;
+}
+
+.latency-waterfall__label {
+  flex: 0 0 80px;
+  font-size: 11px;
+  color: #9ca3af;
+  font-family: monospace;
+}
+
+.latency-waterfall__bar-container {
+  flex: 1;
+  height: 20px;
+  background-color: #374151;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.latency-waterfall__bar {
+  display: flex;
+  height: 100%;
+  transition: width 0.2s ease;
+}
+
+.latency-waterfall__segment {
+  height: 100%;
+  min-width: 1px;
+}
+
+.latency-waterfall__segment:first-child {
+  border-radius: 2px 0 0 2px;
+}
+
+.latency-waterfall__segment:last-child {
+  border-radius: 0 2px 2px 0;
+}
+
+.latency-waterfall__stats {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 70px;
+  text-align: right;
+}
+
+.latency-waterfall__duration {
+  font-size: 11px;
+  color: #e5e7eb;
+  font-family: monospace;
+}
+
+.latency-waterfall__rtf {
+  font-size: 10px;
+  color: #9ca3af;
+  font-family: monospace;
+}
+
+.latency-waterfall__rtf--warning {
+  color: #ef4444;
+  font-weight: 600;
+}

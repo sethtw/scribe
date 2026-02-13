@@ -1,0 +1,28 @@
+{
+  "vad_gated": {
+    "rtf": 0.409,
+    "processing_time": 6.83,
+    "audio_duration": 16.69,
+    "segments": 14,
+    "words": 178,
+    "text_preview": "I'm only going to end up with a lot of going to end up with a lot of gold. So in order for that of gold. So in order for that gold to be interesting and you that goal to be interesting and useful for ..."
+  },
+  "sliding_window": {
+    "rtf": 0.284,
+    "processing_time": 4.73,
+    "audio_duration": 16.69,
+    "segments": 8,
+    "words": 346,
+    "stable_segments": 0,
+    "tentative_segments": 8,
+    "text_preview": "going to end up with a lot of gold. So in order for that gold to be interesting... going to end up with a lot of gold. So in order for that gold to be interesting and useful for players, you have inte..."
+  },
+  "summary": {
+    "rtf_difference": -0.125,
+    "rtf_pct_change": -30.7,
+    "word_difference": 168,
+    "word_pct_change": 94.4,
+    "both_realtime": true,
+    "timestamp": "2025-11-29T20:12:46.298495"
+  }
+}

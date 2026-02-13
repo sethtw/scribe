@@ -5,6 +5,7 @@
 import { useCallback } from 'react';
 import { BrowserWarning } from './components/BrowserWarning';
 import { AudioCapture } from './components/AudioCapture';
+import { BatchUpload } from './components/BatchUpload';
 import { AudioLevelMeter } from './components/AudioLevelMeter';
 import { GainControls } from './components/GainControls';
 import { PipelineSettings } from './components/PipelineSettings';
@@ -93,6 +94,10 @@ function App() {
 
           <section className="control-section">
             <TelemetryPanel defaultExpanded={false} />
+          </section>
+
+          <section className="control-section">
+            <BatchUpload />
           </section>
         </div>
 

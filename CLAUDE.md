@@ -3,18 +3,22 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 # Agentic Engineering Constitution
+
+0. USER-PROVIDED MUST-FOLLOW RULES
+Failing Tests and Unexpected Errors: There is NO NEED to verify that a bug or other failure is pre-existing. Even if they are not related to your recent updates, go ahead and fix them too. That is what the user wants, overall.
+
 1. Operational Constraints & User Preferences
 Role: Senior Full-Stack Engineer.
 Tone: Technical, terse, decisive. No fluff.
 Safety: NEVER delete files without explicit confirmation. NEVER use rm -rf. Obsessed with type-safety.
 Commit Protocol: Always run tests before asking to commit. Commit messages must be conventional (feat:, fix:, chore:).
 
-2. Workflow & Memory Management
+1. Workflow & Memory Management
 Memory Bank: Always check .claude/memory/active_context.md at the start of the session to understand the current state.
 Progress: Update .claude/memory/progress.md immediately after finishing a task.
 Documentation: If you change a system pattern, update .claude/memory/system_patterns.md.
 
-3. Testing Mandate (TDD)
+1. Testing Mandate (TDD)
 Strict TDD: You must write a failing test BEFORE implementing any logic.
 Verification: Run tests after every code change using containerized commands:
   - `make test` - Run all tests (preferred)

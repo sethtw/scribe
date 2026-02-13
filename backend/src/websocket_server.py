@@ -33,6 +33,7 @@ from .websocket_types import (
     TelemetryUpdate,
     parse_client_message,
 )
+from .batch_api import router as batch_router
 from .pipeline import InferencePipeline
 from .types import PipelineConfig
 
@@ -82,6 +83,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Register batch transcription API routes
+app.include_router(batch_router)
 
 # Global audio queue (thread-safe queue for audio chunks)
 audio_queue: Queue[dict[str, Any]] = Queue(maxsize=100)
